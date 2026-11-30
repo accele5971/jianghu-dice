@@ -538,6 +538,7 @@ namespace Jianghu.EditorTools
                     Props2Scenarios();
                     Props3Scenarios();
                     FoeScenarios();
+                    GrowthScenarios();
                     // 最後讀取開場時存的檔：整個場景會重建，下兩步檢查它
                     if (!(bool)CallR(gc, "LoadGame")) { problems.Add("load: LoadGame refused the save made at the start"); Finish(); break; }
                     step = 8; stepAt = Time.realtimeSinceStartup;
@@ -987,6 +988,15 @@ namespace Jianghu.EditorTools
                 Call(gc, "OnListPick", 2, 0);
                 Call(gc, "CloseList");
                 if (hud.ListOpen) problems.Add("the bag panel did not close");
+                // 人物面板
+                Call(gc, "ToggleHero");
+                Shot("7g-hero");
+                if (!hud.ListOpen) problems.Add("the hero panel did not open");
+                Call(gc, "OnListPick", 1, 1);
+                Call(gc, "OnListPick", 5, 0);
+                Shot("7h-hero-feats");
+                Call(gc, "CloseList");
+                if (hud.ListOpen) problems.Add("the hero panel did not close");
                 battle.Drain();
             }
             Teleport(battle, u, back);
@@ -2086,6 +2096,111 @@ namespace Jianghu.EditorTools
             ExpectP3(climbed && down, "a light-armored hero should climb up and down a wall higher than his jump");
             ExpectP3(heavyCant, "heavy armor should not climb");
             File.WriteAllText(Path.Combine(outDir, "prop3-scenarios.txt"), log.ToString(), Encoding.UTF8);
+        }
+
+        // ───────── 人物成長：出身、屬性、歷練、等級、專長 ─────────
+
+        static void ExpectGr(bool cond, string what) { if (!cond) problems.Add("growth scenario: " + what); }
+
+        static void GrowthScenarios()
+        {
+            var b = Scenario.Create();
+            Unit sword = b.units[0], brawler = b.units[1], knife = b.units[2];
+
+            // ── 出身與自訂屬性：出戰前才能改 ──
+            Talent born = sword.talents;
+            int bag0 = sword.BagSize, salve0 = b.BagCount(brawler, Item.Salve), silver0 = b.silver;
+            bool origin = b.SetOrigin(brawler, Origin.Escort) && brawler.talents == Origin.Escort.talents && brawler.BagSize == 7
+                && b.SetOrigin(sword, Origin.Noble) && sword.talents == Origin.Noble.talents && b.SetOrigin(sword, null) && sword.talents == born && sword.BagSize == bag0;
+            b.SetOrigin(sword, Origin.Noble);
+            int hp0 = knife.maxHp, con0 = knife.Mod(Stat.Con);
+            bool reset = b.ResetStats(knife) && knife.statPoints == Growth.BuyPoints && knife.stats[0] == 8 && knife.stats[5] == 8 && knife.maxHp == hp0 + (-1 - con0);
+            for (int i = 0; i < 7; i++) b.RaiseStat(knife, Stat.Dex);            // 8 → 15：5 點 + 2×2 點
+            bool buy = knife.stats[(int)Stat.Dex] == 15 && knife.statPoints == Growth.BuyPoints - 9 && !b.RaiseStat(knife, Stat.Dex) && b.StatCost(knife, Stat.Dex) == 0;
+            int hp1 = knife.maxHp;
+            b.RaiseStat(knife, Stat.Con); b.RaiseStat(knife, Stat.Con);             // 8 → 10：調整值 −1 → 0
+            buy &= knife.maxHp == hp1 + 1;
+            b.Start();
+            bool given = b.BagCount(brawler, Item.Salve) == salve0 + 1 && b.silver == silver0 + 30;
+            bool locked = !b.SetOrigin(sword, Origin.Beggar) && !b.ResetStats(sword) && sword.origin == Origin.Noble;
+            b.Drain();
+
+            // ── 歷練與升級 ──
+            int foeXp = b.units[3].xpValue;
+            Call(b, "Damage", b.units[3], 999, false);
+            bool kill = foeXp == 25 && b.xp == 25 && b.level == 1;
+            int swordHp = sword.maxHp, swordQi = sword.maxQi, atk1 = b.AtkBonus(sword, sword.skills[0]);
+            b.GainXp(75, "測試");
+            var sect = Sect.Of(sword);
+            bool up = b.level == 2 && sword.level == 2 && sword.maxHp == swordHp + sect.hp + sword.Mod(Stat.Con) && sword.maxQi == swordQi + sect.qi && sword.picks == 0 && sect == Sect.Sword;
+            b.GainXp(Growth.XpFor[4] - b.xp, "測試");                               // 直接到第 5 級
+            bool five = b.level == 5 && sword.picks == 1 && brawler.picks == 1 && sword.Prof == 3 && b.AtkBonus(sword, sword.skills[0]) == atk1 + 1;
+
+            // ── 專長與加點 ──
+            int mh = sword.maxHp, mv = sword.move, jp = sword.jump, pas = sword.Passive, crit = sword.skills[0].critMin;
+            bool tough = b.TakeFeat(sword, Feat.Tough) && sword.maxHp == mh + 2 * 5 && sword.picks == 0 && !b.TakeFeat(sword, Feat.Fleet);
+            bool points = b.TakeStatPoints(brawler) && brawler.statPoints == 2 && brawler.picks == 0;
+            int str0 = brawler.stats[0];
+            points &= b.RaiseStat(brawler, Stat.Str) && b.RaiseStat(brawler, Stat.Str) && brawler.stats[0] == str0 + 2 && !b.RaiseStat(brawler, Stat.Str);
+            sword.feats |= Feat.Fleet | Feat.Nimble | Feat.Alert | Feat.Keen | Feat.QuickHands | Feat.Herbalist | Feat.IronBones;
+            sword.RefreshGear();
+            bool feats = sword.move == mv + 1 && sword.jump == jp + 1 && sword.Passive == pas + 2 && sword.skills[0].critMin == crit - 1 && b.ItemIsBonus(sword, Item.Salve)
+                && !b.Surprises(b.units[4], sword);
+            sword.hp = 1;
+            sword.actionLeft = sword.bonusLeft = true;
+            int healed = 0, plain = 0;
+            for (int i = 0; i < 40; i++)
+            {
+                sword.hp = 1; sword.bonusLeft = true; b.Give(sword, Item.Salve); b.UseItem(sword, Item.Salve, sword); healed += sword.hp - 1;
+                knife.hp = 1; knife.actionLeft = knife.bonusLeft = true; b.Give(knife, Item.Salve); b.UseItem(knife, Item.Salve, knife); plain += knife.hp - 1;
+            }
+            feats &= healed > plain + 40;                                           // 藥理：每次多 2 點
+            sword.hp = sword.maxHp = 500;
+            float tumble = 0, crash = 0;
+            brawler.feats = Feat.None; brawler.hp = brawler.maxHp = 500;
+            for (int i = 0; i < 200; i++)
+            {
+                sword.hp = 500; Call(b, "FallDamage", sword, Battle.SafeFall(sword) + 2); tumble += 500 - sword.hp;
+                brawler.hp = 500; Call(b, "FallDamage", brawler, Battle.SafeFall(brawler) + 2); crash += 500 - brawler.hp;
+            }
+            sword.hp = 500;
+            Call(b, "FallDamage", sword, Battle.LethalFall);
+            bool iron = tumble < crash * 0.75f && sword.alive && sword.hp < 500;    // 鐵骨：摔傷減半，六層還摔不死
+            b.Drain();
+
+            // ── 存讀檔、換場景都帶著走 ──
+            var d = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(b.Save()));
+            var c = Scenario.Create();
+            bool ok = c.Restore(d);
+            Unit s2 = c.units[0], k2 = c.units[2];
+            bool kept = ok && c.level == b.level && c.xp == b.xp && s2.level == sword.level && s2.feats == sword.feats && s2.maxHp == sword.maxHp && s2.origin == Origin.Noble
+                && k2.stats[(int)Stat.Dex] == 15 && k2.statPoints == knife.statPoints && s2.move == sword.move && c.units[1].talents == Origin.Escort.talents;
+            var inn = Scenario.Create("inn");
+            inn.LoadParty(b.SaveParty());
+            bool carried = inn.level == b.level && inn.xp == b.xp && inn.units[0].feats == sword.feats && inn.units[0].maxHp == sword.maxHp && inn.units[2].stats[(int)Stat.Dex] == 15
+                && inn.units[1].origin == Origin.Escort && inn.units[0].skills[0].critMin == sword.skills[0].critMin;
+
+            // ── 任務的歷練只發一次 ──
+            var q = Scenario.Create();
+            q.explore = true;
+            q.Start();
+            Prop chest = FirstProp(q, PropKind.Chest);
+            Teleport(q, q.units[2], Orth(q, chest.cell));
+            for (int i = 0; i < 60 && !chest.open; i++) { q.units[2].freeLeft = true; q.Interact(q.units[2], chest); }
+            int x0 = q.xp;
+            q.PayQuests();
+            int x1 = q.xp;
+            q.PayQuests();
+            bool quest = chest.open && x1 >= x0 + Growth.QuestXp && q.xp == x1;
+
+            Note("Growth scenario: origin sets talents and perks " + origin + ", point-buy reset " + reset + " and spending " + buy + ", origin gifts handed out at the start " + given + ", locked after the start " + locked
+                + "; a kill gives 25 xp " + kill + ", level 2 adds hp and qi by sect " + up + ", level 5 raises proficiency and grants a pick " + five
+                + "; feat Tough " + tough + ", stat points instead " + points + ", other feats take effect " + feats + " (healing " + healed + " vs " + plain + "), iron bones " + iron
+                + " (" + (tumble / 200).ToString("0.0") + " vs " + (crash / 200).ToString("0.0") + "); survives save and load " + kept + ", carried into another scene " + carried + ", quest xp paid once " + quest);
+            ExpectGr(origin && reset && buy && given && locked, "origins and point-buy should work before the start and lock afterwards");
+            ExpectGr(kill && up && five, "defeating foes should give xp; levels should add hp, qi, proficiency and picks");
+            ExpectGr(tough && points && feats && iron, "feats and stat points should take effect");
+            ExpectGr(kept && carried && quest, "growth should survive saving, scene changes, and quests should pay xp once");
         }
 
         // ───────── 敵人的道具、性情、場景互動、逃跑 ─────────

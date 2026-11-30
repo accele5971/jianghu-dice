@@ -46,6 +46,7 @@ namespace Jianghu
         public bool boss;      // 頭目
         public AiKind ai;      // 性情（敵人用）
         public int silver;     // 身上的銀兩（倒下後可搜刮）
+        public int xp;         // 被擊敗時給對方的歷練
         public Skill[] skills;
     }
 
@@ -103,11 +104,11 @@ namespace Jianghu
         };
 
         // 敵人的基本攻擊同樣來自手上的兵器
-        public static readonly UnitTemplate Bandit = new UnitTemplate { name = "山賊", cls = "嘍囉", look = Looks.Bandit, stats = new[] { 13, 12, 12, 8, 10, 8 }, hp = 14, move = 5, jump = 1, ai = AiKind.Dull, silver = 6,
+        public static readonly UnitTemplate Bandit = new UnitTemplate { name = "山賊", cls = "嘍囉", look = Looks.Bandit, stats = new[] { 13, 12, 12, 8, 10, 8 }, hp = 14, move = 5, jump = 1, ai = AiKind.Dull, silver = 6, xp = 25,
             gear = new[] { Gears.Hatchet, Gears.Leather, Gears.Trousers }, items = new[] { Item.Salve }, skills = new Skill[0] };
-        public static readonly UnitTemplate Archer = new UnitTemplate { name = "弓手", cls = "嘍囉", look = Looks.Archer, stats = new[] { 10, 14, 10, 8, 12, 8 }, hp = 11, move = 5, jump = 1, ai = AiKind.Cunning, silver = 8,
+        public static readonly UnitTemplate Archer = new UnitTemplate { name = "弓手", cls = "嘍囉", look = Looks.Archer, stats = new[] { 10, 14, 10, 8, 12, 8 }, hp = 11, move = 5, jump = 1, ai = AiKind.Cunning, silver = 8, xp = 25,
             gear = new[] { Gears.ShortBow, Gears.Robe, Gears.Trousers }, items = new[] { Item.Salve, Item.Caltrops }, skills = new Skill[0] };
-        public static readonly UnitTemplate Boss = new UnitTemplate { name = "厲無咎", cls = "寨主", look = Looks.Warlord, stats = new[] { 16, 12, 16, 10, 12, 14 }, hp = 45, qi = 9, move = 6, jump = 2, boss = true, ai = AiKind.Cunning, silver = 60,
+        public static readonly UnitTemplate Boss = new UnitTemplate { name = "厲無咎", cls = "寨主", look = Looks.Warlord, stats = new[] { 16, 12, 16, 10, 12, 14 }, hp = 45, qi = 9, move = 6, jump = 2, boss = true, ai = AiKind.Cunning, silver = 60, xp = 100,
             gear = new[] { Gears.GhostBlade, Gears.Helmet, Gears.Plate, Gears.Tassets }, items = new[] { Item.Thunder, Item.Salve, Item.QiPill }, skills = new[] { Quake } };
     }
 }

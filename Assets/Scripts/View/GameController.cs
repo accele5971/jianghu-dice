@@ -306,6 +306,7 @@ namespace Jianghu
         // 任務有新進度時在戰報提示一次
         void CheckQuests()
         {
+            battle.PayQuests(); // 完成的任務發歷練（訊息會在下一次播放事件時出現）
             foreach (var q in battle.Quests())
             {
                 bool news = false;
@@ -594,6 +595,7 @@ namespace Jianghu
             if (Input.GetKeyDown(KeyCode.J) && !preparing) { ToggleQuests(); return; }
             if (Input.GetKeyDown(KeyCode.I)) ToggleGear();
             if (Input.GetKeyDown(KeyCode.B)) ToggleBag();
+            if (Input.GetKeyDown(KeyCode.C)) ToggleHero();
             // 空白鍵：自由行動時暫停／繼續
             if (Input.GetKeyDown(KeyCode.Space) && !preparing && !gearOpen && !listOpen && !talking && battle.over == 0 && (paused || (battle.exploring && !playing)))
             {
@@ -1178,6 +1180,7 @@ namespace Jianghu
         void OpenList(Prop shop)
         {
             listOpen = true;
+            listHero = false;
             listShop = shop;
             listMode = 0;
             listFilter = BagFilter.All;
@@ -1201,8 +1204,122 @@ namespace Jianghu
                 + (g.Named ? "\n<color=#FFD36A>★" + Gears.FxText[(int)g.fx] + "</color>" : g.IsWeapon ? "\n" + Gears.Info(g.cls).name + "：" + Gears.Info(g.cls).note : "");
         }
 
+        // ───────── 人物面板（C）：等級、出身、屬性、專長 ─────────
+
+        bool listHero;                 // 清單面板目前顯示的是人物
+        int heroTab;                   // 正在看哪一位俠客
+        readonly List<int> heroActs = new List<int>(); // 每一列按下去要做什麼（0 表示不能按）
+
+        void ToggleHero()
+        {
+            if (listOpen) { if (listHero) CloseList(); return; }
+            if (playing || talking || gearOpen || battle.over != 0 || sheet != Sheet.None) return;
+            if (!preparing && (battle.active == null || battle.active.team != 0)) return;
+            sfx.Click();
+            heroTab = Mathf.Max(0, preparing ? editHero : heroes.IndexOf(battle.active));
+            OpenHero();
+        }
+
+        void OpenHero()
+        {
+            listOpen = true;
+            listHero = true;
+            listShop = null;
+            listPage = 0;
+            listSel = -1;
+            sel = null;
+            aimItem = null;
+            hud.HideTip();
+            ShowList();
+        }
+
+        static string TalentNames(Talent t)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (Talent x in System.Enum.GetValues(typeof(Talent)))
+                if (x != Talent.None && (t & x) != 0) sb.Append(sb.Length > 0 ? "、" : "").Append(Gears.TalentName(x));
+            return sb.Length > 0 ? sb.ToString() : "無";
+        }
+
+        void ShowHeroList()
+        {
+            var u = heroes[heroTab];
+            var sect = Sect.Of(u);
+            var rows = new List<string>();
+            var on = new List<bool>();
+            heroActs.Clear();
+            System.Action<string, bool, int> add = (text, enabled, act) => { rows.Add(text); on.Add(enabled); heroActs.Add(enabled ? act : 0); };
+
+            add("<b>第 " + u.level + " 級</b>　<size=13><color=#C9BFA8>" + (battle.level >= Growth.MaxLevel ? "已經滿級" : "歷練 " + battle.xp + " / " + Growth.XpFor[battle.level])
+                + "　" + sect.name + "：每級氣血 +" + sect.hp + "（再加根骨）、內力 +" + sect.qi + "　熟練加值 +" + u.Prof + "</color></size>", false, 0);
+            add("<color=#A89C85>出身</color>　<b>" + (u.origin != null ? u.origin.name : "未定") + "</b>　<size=13><color=#C9BFA8>"
+                + (u.origin != null ? u.origin.desc + "熟練：" + TalentNames(u.origin.talents) + "；" + u.origin.perk : "沿用原本的本事。熟練：" + TalentNames(u.talents))
+                + (battle.CanReroll ? "　<color=#9FE0C0>點一下換一個</color>" : "") + "</color></size>", battle.CanReroll, 1);
+            for (int i = 0; i < 6; i++)
+            {
+                int cost = battle.StatCost(u, (Stat)i), m = Dice.Mod(u.stats[i]);
+                add("<color=#A89C85>" + Db.StatNames[i] + "</color>　<b>" + u.stats[i] + "</b>（" + (m >= 0 ? "+" : "") + m + "）"
+                    + (cost > 0 ? "　<size=13><color=#9FE0C0>點一下 +1（花 " + cost + " 點）</color></size>" : ""), cost > 0, 10 + i);
+            }
+            if (battle.CanReroll)
+                add("<color=#C9BFA8>重新分配屬性</color>　<size=13><color=#C9BFA8>六項全部歸 8，另給 " + Growth.BuyPoints + " 點自己分配（單項最高 " + Growth.BuyCap + "，13 以上每點要 2 點）</color></size>", true, 2);
+            if (u.picks > 0)
+                add("<b><color=#FFE08A>升級獎勵</color></b>　屬性加 2 點　<size=13><color=#C9BFA8>或者往下選一個專長（剩 " + u.picks + " 次）</color></size>", true, 3);
+            for (int k = 0; k < Growth.Feats.Length; k++)
+            {
+                bool has = u.Has(Growth.Feats[k]);
+                add((has ? "<b><color=#9FE0C0>✓ " : "<b><color=#EDDFC2>") + "專長　" + Growth.FeatNames[k] + "</color></b>　<size=13><color=#C9BFA8>" + Growth.FeatNotes[k] + "</color></size>",
+                    !has && u.picks > 0, 20 + k);
+            }
+
+            int pages = Mathf.Max(1, (rows.Count + ListRows - 1) / ListRows);
+            listPage = Mathf.Clamp(listPage, 0, pages - 1);
+            int n = Mathf.Min(ListRows, rows.Count - listPage * ListRows);
+            var names = new string[heroes.Count];
+            for (int i = 0; i < names.Length; i++) names[i] = heroes[i].name;
+            string detail = "氣血 " + u.hp + " / " + u.maxHp + "　內力 " + u.qi + " / " + u.maxQi + "　防禦 " + u.Ac + "　移動 " + u.move + "　輕功 " + u.jump + "　警覺 " + u.Passive
+                + "\n技能熟練：" + TalentNames(u.talents)
+                + "\n<color=#A89C85>全隊一起升級：擊敗或降服敵人、完成任務都會得到歷練。第 4、8 級每人可以選一個專長或屬性 2 點。" + (battle.CanReroll ? "出身與屬性只能在出戰前決定。" : "") + "</color>";
+            hud.ShowList(u.name + "  <size=16><color=#A89C85>" + u.cls + "・" + sect.name + "</color></size>",
+                "未分配屬性 " + u.statPoints + " 點　升級獎勵 " + u.picks + " 次", null, 0, names, heroTab, null, 0,
+                rows.GetRange(listPage * ListRows, n).ToArray(), on.GetRange(listPage * ListRows, n).ToArray(), null, -1,
+                (listPage + 1) + " / " + pages, listPage > 0, listPage < pages - 1, detail, "<b>關閉</b> <size=13>C</size>", OnListPick);
+        }
+
+        void OnHeroPick(int kind, int i)
+        {
+            var u = heroes[heroTab];
+            if (kind == 1) { if (i < heroes.Count) { heroTab = i; listPage = 0; if (preparing) EditHero(i); } }
+            else if (kind == 4) listPage--;
+            else if (kind == 5) listPage++;
+            else if (kind == 6) { CloseList(); return; }
+            else if (kind == 3)
+            {
+                int k = listPage * ListRows + i;
+                int act = k < heroActs.Count ? heroActs[k] : 0;
+                if (act == 1)
+                {
+                    // 出身：未定 → 六種輪流 → 未定
+                    int at = u.origin != null ? System.Array.IndexOf(Origin.All, u.origin) : -1;
+                    battle.SetOrigin(u, at + 1 < Origin.All.Length ? Origin.All[at + 1] : null);
+                }
+                else if (act == 2) battle.ResetStats(u);
+                else if (act == 3) battle.TakeStatPoints(u);
+                else if (act >= 20) battle.TakeFeat(u, Growth.Feats[act - 20]);
+                else if (act >= 10) battle.RaiseStat(u, (Stat)(act - 10));
+                if (act != 0)
+                {
+                    foreach (var e in battle.Drain()) if (e.type == EvType.Log) hud.Log(e.text);
+                    hud.SetBar(u, u.hp);
+                    hud.SetQi(u, u.qi);
+                }
+            }
+            ShowList();
+        }
+
         void ShowList()
         {
+            if (listHero) { ShowHeroList(); return; }
             var u = battle.active;
             bool shop = listShop != null, buying = shop && listMode == 0;
             listBag.Clear();
@@ -1283,6 +1400,7 @@ namespace Jianghu
         {
             if (!listOpen) return;
             sfx.Click();
+            if (listHero) { OnHeroPick(kind, i); return; }
             var u = battle.active;
             switch (kind)
             {
@@ -1314,6 +1432,7 @@ namespace Jianghu
         {
             if (!listOpen) return;
             listOpen = false;
+            listHero = false;
             hud.HideList();
             var shop = listShop;
             listShop = null;

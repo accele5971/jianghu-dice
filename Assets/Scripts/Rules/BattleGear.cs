@@ -88,7 +88,7 @@ namespace Jianghu
         }
 
         // 身懷巧手的人用附加動作就能取用道具
-        bool QuickHands(Unit u) { return (u.talents & Talent.Sleight) != 0; }
+        bool QuickHands(Unit u) { return (u.talents & Talent.Sleight) != 0 || u.Has(Feat.QuickHands); }
 
         public bool ItemIsBonus(Unit u, Item item) { return item.bonus || QuickHands(u); }
 
@@ -177,7 +177,8 @@ namespace Jianghu
                 case ItemKind.Heal:
                 {
                     var t = target ?? u;
-                    int amt = Math.Min(Dice.Roll(item.amount), t.maxHp - t.hp);
+                    int extra = (u.Has(Feat.Herbalist) ? 2 : 0) + (u.origin != null ? u.origin.heal : 0); // 懂藥理的人用藥效果更好
+                    int amt = Math.Min(Dice.Roll(item.amount) + extra, t.maxHp - t.hp);
                     t.hp += amt;
                     Log(N(u) + (t == u ? " 服下" : " 替 " + N(t) + " 敷上") + "「" + item.name + "」，回復 <b>" + amt + "</b> 氣血。");
                     Emit(new Ev { type = EvType.Heal, a = t, n = amt, hp = t.hp });

@@ -12,6 +12,10 @@ namespace Jianghu
     {
         public int hp, qi, x, y, z, fx, fy, init, moveLeft, homeCell, homeFx, homeFy, scan, knownCell, knownAt, stealth;
         public int fright, blind, poison, bleed, tangle, defied, baseOutfit, bless, hone, mend, silver, fleeTurns;
+        public int maxHp, maxQi, level, feats, picks, statPoints, talents;
+        public int[] stats;
+        public string origin = "";
+        public bool custom;
         public bool alive, fled, actionLeft, bonusLeft, freeLeft, reactionLeft, guard, light, stun, surprised, ambushed, inSight, ran, venom, shaken, fleeing;
         public string[] gear;      // 11 個欄位的裝備名稱，空欄是空字串
         public string[] bagItems;
@@ -38,7 +42,7 @@ namespace Jianghu
     [Serializable]
     public sealed class SaveData
     {
-        public const int Current = 5; // 出場人物或物件的初始配置一改，就要加一
+        public const int Current = 6; // 出場人物或物件的初始配置一改，就要加一
         public int version = Current;
         public string savedAt = "";
         public string place = "", outerJson = "";
@@ -48,7 +52,9 @@ namespace Jianghu
         public int[] order;
         public string[] stash;
         public byte[] seen;
-        public int turn, round, clock, over, active, alerts, foesAtStart, exploreClock, cloudSeq, silver;
+        public int turn, round, clock, over, active, alerts, foesAtStart, exploreClock, cloudSeq, silver, xp, level;
+        public string[] questPaid;
+        public bool originsApplied;
         public bool exploring, started, moraleHalf, moraleBoss;
     }
 
@@ -57,8 +63,9 @@ namespace Jianghu
     public sealed class PartySave
     {
         public UnitSave[] heroes;
-        public string[] stash;
-        public int silver;
+        public string[] stash, questPaid;
+        public int silver, xp, level;
+        public bool originsApplied;
     }
 
     /// <summary>戰局的儲存與還原。</summary>
@@ -70,7 +77,7 @@ namespace Jianghu
             var d = new SaveData
             {
                 turn = turn, round = round, clock = clock, over = over, active = active != null ? active.id : -1, alerts = alerts,
-                foesAtStart = foesAtStart, exploreClock = exploreClock, cloudSeq = cloudSeq, silver = silver,
+                foesAtStart = foesAtStart, exploreClock = exploreClock, cloudSeq = cloudSeq, silver = silver, xp = xp, level = level, questPaid = questPaid.ToArray(), originsApplied = originsApplied,
                 exploring = exploring, started = started, moraleHalf = moraleHalf, moraleBoss = moraleBoss,
                 seen = (byte[])vision.seen.Clone(), place = place, outerJson = outerJson,
             };
@@ -87,6 +94,8 @@ namespace Jianghu
                     alive = u.alive, fled = u.fled, actionLeft = u.actionLeft, bonusLeft = u.bonusLeft, freeLeft = u.freeLeft, reactionLeft = u.reactionLeft,
                     guard = u.guard, light = u.light, stun = u.stun, surprised = u.surprised, ambushed = u.ambushed, inSight = u.inSight, ran = u.ran, venom = u.venom,
                     hone = u.hone, mend = u.mend, silver = u.silver, fleeTurns = u.fleeTurns, shaken = u.shaken, fleeing = u.fleeing,
+                    maxHp = u.maxHp, maxQi = u.maxQi, level = u.level, feats = (int)u.feats, picks = u.picks, statPoints = u.statPoints, talents = (int)u.talents,
+                    stats = (int[])u.stats.Clone(), origin = u.origin != null ? u.origin.name : "", custom = u.custom,
                     look = u.look != null ? u.look.Clone() : new Look(),
                 };
                 s.gear = new string[Gears.SlotCount];
@@ -146,6 +155,7 @@ namespace Jianghu
                 u.alive = s.alive; u.fled = s.fled; u.actionLeft = s.actionLeft; u.bonusLeft = s.bonusLeft; u.freeLeft = s.freeLeft; u.reactionLeft = s.reactionLeft;
                 u.guard = s.guard; u.light = s.light; u.stun = s.stun; u.surprised = s.surprised; u.ambushed = s.ambushed; u.inSight = s.inSight; u.ran = s.ran; u.venom = s.venom;
                 u.hone = s.hone; u.mend = s.mend; u.silver = s.silver; u.fleeTurns = s.fleeTurns; u.shaken = s.shaken; u.fleeing = s.fleeing;
+                Grow(u, s);
                 if (s.look != null) u.look = s.look;
                 for (int k = 0; k < u.gear.Length; k++) u.gear[k] = s.gear != null && k < s.gear.Length ? Gears.Find(s.gear[k]) : null;
                 u.RefreshGear();
@@ -202,6 +212,9 @@ namespace Jianghu
             turn = d.turn; round = d.round; clock = d.clock; over = d.over; alerts = d.alerts;
             foesAtStart = d.foesAtStart; exploreClock = d.exploreClock; cloudSeq = d.cloudSeq;
             exploring = d.exploring; started = d.started; moraleHalf = d.moraleHalf; moraleBoss = d.moraleBoss; silver = d.silver;
+            xp = d.xp; level = Math.Max(1, d.level); originsApplied = d.originsApplied;
+            questPaid.Clear();
+            if (d.questPaid != null) questPaid.AddRange(d.questPaid);
             active = d.active >= 0 && d.active < units.Count ? units[d.active] : null;
             combatPending = false; inTick = false;
 
@@ -220,7 +233,7 @@ namespace Jianghu
             var d = Save();
             var list = new List<UnitSave>();
             for (int i = 0; i < units.Count; i++) if (units[i].team == 0) list.Add(d.units[i]);
-            return new PartySave { heroes = list.ToArray(), stash = d.stash, silver = silver };
+            return new PartySave { heroes = list.ToArray(), stash = d.stash, silver = silver, xp = xp, level = level, questPaid = questPaid.ToArray(), originsApplied = originsApplied };
         }
 
         /// <summary>
@@ -237,6 +250,8 @@ namespace Jianghu
                 var s = p.heroes[k++];
                 u.hp = s.hp; u.qi = s.qi; u.poison = s.poison; u.bleed = s.bleed; u.bless = s.bless; u.blind = s.blind;
                 u.hone = s.hone; u.mend = s.mend; u.venom = s.venom; u.baseOutfit = (Outfit)s.baseOutfit;
+                Grow(u, s);
+                u.hp = s.hp; u.qi = s.qi;
                 if (s.look != null) u.look = s.look.Clone();
                 for (int i = 0; i < u.gear.Length; i++) u.gear[i] = s.gear != null && i < s.gear.Length ? Gears.Find(s.gear[i]) : null;
                 u.RefreshGear();
@@ -252,6 +267,20 @@ namespace Jianghu
             stash.Clear();
             if (p.stash != null) foreach (var n in p.stash) { var g = Gears.Find(n); if (g != null) stash.Add(g); }
             silver = p.silver;
+            xp = p.xp; level = Math.Max(1, p.level); originsApplied = p.originsApplied;
+            questPaid.Clear();
+            if (p.questPaid != null) questPaid.AddRange(p.questPaid);
+        }
+
+        // 把存檔裡的成長資料（等級、屬性、專長、出身、氣血內力上限）套到 u 身上
+        static void Grow(Unit u, UnitSave s)
+        {
+            if (s.level <= 0) return; // 舊格式沒有這些欄位
+            u.level = s.level; u.feats = (Feat)s.feats; u.picks = s.picks; u.statPoints = s.statPoints; u.talents = (Talent)s.talents; u.custom = s.custom;
+            u.origin = Origin.Find(s.origin);
+            if (s.stats != null && s.stats.Length == u.stats.Length) u.stats = (int[])s.stats.Clone();
+            if (s.maxHp > 0) u.maxHp = s.maxHp;
+            u.maxQi = s.maxQi;
         }
 
         /// <summary>目前場上的每一團濃煙（讀檔後畫面層要把它們畫回來）。</summary>

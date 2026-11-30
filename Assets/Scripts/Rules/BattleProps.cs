@@ -15,7 +15,7 @@ namespace Jianghu
 
         // ───────── 檢定 ─────────
 
-        public int CheckBonus(Unit u, Stat s, Talent t) { return u.Mod(s) + ((u.talents & t) != 0 ? Db.Prof : 0) + u.GearSkill(t); }
+        public int CheckBonus(Unit u, Stat s, Talent t) { return u.Mod(s) + ((u.talents & t) != 0 ? u.Prof : 0) + u.GearSkill(t); }
 
         /// <summary>技能檢定：d20 + 屬性調整值 + 熟練（有的話）。text 是給戰報看的算式。</summary>
         public int Check(Unit u, Stat s, Talent t, out string text)
@@ -682,6 +682,7 @@ namespace Jianghu
             t.alive = false;
             t.fled = true;
             world.occ[CellOf(t)] = -1;
+            if (t.team == 1) GainXp(label == "投降" ? t.xpValue : t.xpValue / 2, label == "投降" ? "降服 " + t.name : t.name + " 敗逃"); // 不殺也算數
             Log(N(t) + " <color=#DCB361>" + why + "。</color>");
             Emit(new Ev { type = EvType.Flee, b = t, text = label });
             CheckOver();

@@ -91,7 +91,7 @@ namespace Jianghu
                 x = world.X(cell), y = world.Y(cell), z = world.Z(cell),
                 // 開局雙方面對面：我方在西南、敵方在東北
                 fx = team == 0 ? 1 : -1, fy = team == 0 ? -1 : 1,
-                homeCell = cell, sneak = t.sneak, talents = t.talents, boss = t.boss, ai = t.ai, silver = t.silver,
+                homeCell = cell, sneak = t.sneak, talents = t.talents, boss = t.boss, ai = t.ai, silver = t.silver, xpValue = t.xp, bornTalents = t.talents,
             };
             u.homeFx = u.fx; u.homeFy = u.fy;
             if (u.look != null) u.baseOutfit = u.look.outfit;
@@ -114,6 +114,7 @@ namespace Jianghu
         public void Start()
         {
             started = true;
+            ApplyOrigins();
             foesAtStart = 0;
             foreach (var u in units) if (u.team == 1) foesAtStart++;
             foreach (var u in units) RollStealth(u);
@@ -566,6 +567,7 @@ namespace Jianghu
             int sv = Dice.Die(20) + t.Mod(Stat.Dex);
             bool saved = sv >= 13;
             if (saved) dmg = Math.Max(1, dmg / 2);
+            if (t.Has(Feat.IronBones)) dmg = Math.Max(1, dmg / 2);
             Log("　" + N(t) + " 落地：身法豁免 " + sv + " 對 13" + (saved ? "，順勢一滾卸去大半力道，" : "，摔得不輕，") + "受 <b>" + dmg + "</b> 傷");
             Emit(new Ev { type = EvType.Buff, a = t, text = "摔傷" });
             Damage(t, dmg, false);
@@ -574,7 +576,7 @@ namespace Jianghu
         // 太高了：直接摔死。回傳是否已經處理
         bool Shatter(Unit t, int drop)
         {
-            if (drop < LethalFall || !t.alive) return false;
+            if (drop < LethalFall + (t.Has(Feat.IronBones) ? 2 : 0) || !t.alive) return false;
             Log("<color=#D9534F>　" + N(t) + " 從 " + drop + " 層高處墜下，粉身碎骨。</color>");
             Emit(new Ev { type = EvType.Buff, a = t, text = "墜亡" });
             Damage(t, t.hp, false);
@@ -714,7 +716,7 @@ namespace Jianghu
 
         // ───────── 判定 ─────────
 
-        public int AtkBonus(Unit u, Skill sk) { return u.Mod(sk.ability) + Db.Prof - (Mismatch(u, sk) ? 2 : 0) + (u.bless > 0 ? 2 : 0); }
+        public int AtkBonus(Unit u, Skill sk) { return u.Mod(sk.ability) + u.Prof - (Mismatch(u, sk) ? 2 : 0) + (u.bless > 0 ? 2 : 0); }
 
         /// <summary>這一招與手上的兵器不合（空手視為拳腳）。寬鬆的招式仍可使用，但命中與傷害各 −2。</summary>
         public bool Mismatch(Unit u, Skill sk) { return sk.needs != WeaponClass.None && sk.needs != u.WeaponClass; }
@@ -808,7 +810,7 @@ namespace Jianghu
         /// 突襲：出手的人行蹤未露，而且對方全隊還不知道有任何敵人（毫無戒備），
         /// 被打的人才會措手不及；每人每場只會發生一次。已經開打之後的冷箭只有優勢。
         /// </summary>
-        public bool Surprises(Unit u, Unit t) { return Unseen(u, t) && !t.ambushed && !OnAlert(t.team); }
+        public bool Surprises(Unit u, Unit t) { return Unseen(u, t) && !t.ambushed && !OnAlert(t.team) && !t.Has(Feat.Alert); }
 
         /// <summary>
         /// 掩蔽：遠程攻擊時，目標身體被地形擋住一部分就比較難射中。
@@ -864,7 +866,7 @@ namespace Jianghu
                     Spend(u, sk);
                     Log(N(u) + " 施展「" + sk.name + "」！");
                     Emit(new Ev { type = EvType.Aoe, a = u, cell = cell, n = sk.radius });
-                    int dc = 8 + Db.Prof + u.Mod(sk.ability);
+                    int dc = 8 + u.Prof + u.Mod(sk.ability);
                     var hitList = new List<Unit>();
                     foreach (var t in units)
                         if (t.alive && t.team != u.team && InBlast(cell, sk.radius, t.x, t.y, t.z)) hitList.Add(t);
@@ -986,7 +988,7 @@ namespace Jianghu
             if (t.alive && sk.push > 0) Push(t, Math.Sign(t.x - u.x), Math.Sign(t.y - u.y), sk.push);
             if (t.alive && sk.stun)
             {
-                int dc = 8 + Db.Prof + u.Mod(sk.ability);
+                int dc = 8 + u.Prof + u.Mod(sk.ability);
                 int sv = Dice.Die(20) + t.Mod(Stat.Con);
                 if (sv < dc)
                 {
@@ -1054,7 +1056,7 @@ namespace Jianghu
                 case GearFx.Seal:
                 {
                     bool daze = sk.fx == GearFx.Daze;
-                    int dc = 8 + Db.Prof + u.Mod(sk.ability) - (daze ? 0 : 2);
+                    int dc = 8 + u.Prof + u.Mod(sk.ability) - (daze ? 0 : 2);
                     int sv = Dice.Die(20) + t.Mod(daze ? Stat.Wis : Stat.Con);
                     string what = (daze ? "定力" : "根骨") + "豁免 " + sv + " 對 " + dc;
                     if (sv >= dc) { Log("　" + N(t) + " " + what + "，" + (daze ? "心神未亂。" : "衝開穴道。")); break; }
@@ -1170,7 +1172,7 @@ namespace Jianghu
             if (t.team == 0) UpdateVision();
             Log(N(t) + " <color=#D9534F>倒下了。</color>");
             Emit(new Ev { type = EvType.Death, b = t });
-            if (t.team == 1) DropLoot(t);
+            if (t.team == 1) { DropLoot(t); GainXp(t.xpValue, "擊敗 " + t.name); }
             CheckOver();
             if (over == 0 && t.team == 1) Morale();
         }

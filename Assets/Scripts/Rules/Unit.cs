@@ -24,7 +24,7 @@ namespace Jianghu
         public Gear Weapon { get { return gear[(int)Slot.MainHand]; } }
         public WeaponClass WeaponClass { get { return Weapon != null ? Weapon.cls : WeaponClass.Fist; } }
         /// <summary>行囊格數：基本 6 格，腰間的囊袋可以再加。</summary>
-        public int BagSize { get { int n = 6; foreach (var g in gear) if (g != null) n += g.bag; return n; } }
+        public int BagSize { get { int n = 6 + (origin != null ? origin.bag : 0); foreach (var g in gear) if (g != null) n += g.bag; return n; } }
 
         /// <summary>裝備對某項技能檢定的加成。</summary>
         public int GearSkill(Talent t)
@@ -51,6 +51,8 @@ namespace Jianghu
                 move += g.move; jump += g.jump;
                 gearStealth += g.stealth; gearPerception += g.perception;
             }
+            if (Has(Feat.Fleet)) move++;
+            if (Has(Feat.Nimble)) jump++;
             if (move < 1) move = 1;
 
             var w = Weapon;
@@ -65,7 +67,7 @@ namespace Jianghu
                 reach = info.range == 0 ? System.Math.Max(1, info.reach + mod) : 1,
                 fx = w != null ? w.fx : GearFx.None,
                 ability = info.ability, dmg = w != null && w.dmg.n > 0 ? w.dmg : info.dmg,
-                critMin = info.critMin, critDice = info.critDice, sweep = info.sweep,
+                critMin = info.critMin - (Has(Feat.Keen) ? 1 : 0), critDice = info.critDice, sweep = info.sweep,
             };
             strike.desc = Gears.Summary(w) + (info.note.Length > 0 ? "。" + info.note : "") + (w != null && w.Named ? " ★" + Gears.FxText[(int)w.fx] + "。" : "");
             var list = new Skill[arts.Length + 1];
@@ -124,6 +126,20 @@ namespace Jianghu
         public int hone;    // 兵器磨利過：傷害 +hone（鐵匠鋪）
         public int mend;    // 衣甲縫補加襯：防禦 +mend（繡坊）
 
+        // 成長（我方用）：等級是全隊共用的，這裡存一份方便計算
+        public int level = 1;
+        public Origin origin;        // 出身；null 表示沿用原本的設定
+        public Talent bornTalents;   // 原本的技能熟練（改回「沒有出身」時還原）
+        public Feat feats;           // 已學的專長
+        public int picks;            // 還沒用掉的升級獎勵（專長或屬性 2 點）
+        public int statPoints;       // 還沒分配的屬性點
+        public bool custom;          // 屬性是自己分配的（出戰前可以繼續調）
+        public int xpValue;          // 被擊敗時給對方的歷練（敵人用）
+
+        /// <summary>熟練加值：1～4 級 +2，5～8 級 +3，9 級以上 +4。</summary>
+        public int Prof { get { return 2 + (level - 1) / 4; } }
+        public bool Has(Feat f) { return (feats & f) != 0; }
+
         // 性情與逃跑（敵人用）
         public AiKind ai;
         public int silver;      // 身上的銀兩
@@ -135,9 +151,9 @@ namespace Jianghu
         public int Climb { get { var up = gear[(int)Slot.Upper]; return up != null && up.armorClass == ArmorClass.Heavy ? 0 : 8; } }
 
         /// <summary>被動警覺：10 + 定力調整值。</summary>
-        public int Passive { get { return 10 + Mod(Stat.Wis) + ((talents & Talent.Perception) != 0 ? Db.Prof : 0) + gearPerception; } }
+        public int Passive { get { return 10 + Mod(Stat.Wis) + ((talents & Talent.Perception) != 0 ? Prof : 0) + (Has(Feat.Alert) ? 2 : 0) + (origin != null ? origin.perception : 0) + gearPerception; } }
         /// <summary>潛行加值：身法調整值，擅長者再加熟練。</summary>
-        public int StealthBonus { get { return Mod(Stat.Dex) + (sneak ? Db.Prof : 0) + gearStealth; } }
+        public int StealthBonus { get { return Mod(Stat.Dex) + (sneak ? Prof : 0) + (origin != null ? origin.stealth : 0) + gearStealth; } }
         /// <summary>身上有重甲、鐵器或沉重的兵器：潛行有劣勢。</summary>
         public bool Clanky { get { return noisy; } }
 
