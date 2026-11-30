@@ -315,6 +315,8 @@ namespace Jianghu
             pendingNote = null;
             if (battle.Indoors) { rig.dist = 13; rig.pitch = 50; }
             var evs = new List<Ev> { new Ev { type = EvType.TurnStart, a = battle.active, n = battle.exploring ? 0 : battle.round, text = battle.StatusText(battle.active) } };
+            battle.Settle();               // 換圖時一到就被發現：現在才擲先攻，敵人的行動看得到
+            evs.AddRange(battle.Drain());
             StartCoroutine(Play(evs));
         }
 
@@ -437,7 +439,14 @@ namespace Jianghu
             {
                 // 讀檔：倒下的人不顯示；物件依存檔的狀態顯示（開過的箱子、現形的絆索、掉落物、濃煙）
                 foreach (var u in battle.units)
-                    if (!u.alive) { views[u.id].dead = true; views[u.id].root.gameObject.SetActive(false); hud.RemoveBar(u); }
+                    if (!u.alive)
+                    {
+                        views[u.id].dead = true;
+                        hud.RemoveBar(u);
+                        // 重傷倒地的人還躺在原地等人救；其餘的不顯示
+                        if (u.down) { lying.Add(u.id); views[u.id].root.rotation *= Quaternion.Euler(-88, 0, 0); }
+                        else views[u.id].root.gameObject.SetActive(false);
+                    }
                 foreach (var p in battle.props) propViews.Sync(p);
                 battle.EachCloud((id, cells) => propViews.Smoke(id, cells, true));
             }
@@ -1047,6 +1056,8 @@ namespace Jianghu
             atlas[from.place] = JsonUtility.ToJson(here);
 
             var next = Scenario.Create(to);
+            next.playOn = from.playOn; next.mercy = from.mercy; next.reactions = from.reactions;
+            next.deferCombat = true; // 一到就被守衛看見的話，先記著；等畫面建好（ResumeLoaded）再擲先攻
             string stored;
             bool been = atlas.TryGetValue(to, out stored) && next.Restore(JsonUtility.FromJson<SaveData>(stored));
             atlas.Remove(to);
@@ -1097,6 +1108,7 @@ namespace Jianghu
         }
 
         readonly List<string> worldChoices = new List<string>();
+        readonly HashSet<int> lying = new HashSet<int>(); // 重傷倒在地上的人（模型是躺著的）
 
         void SwitchScene(SaveData d, string note)
         {
@@ -2032,9 +2044,10 @@ namespace Jianghu
                         }
                         hud.RemoveBar(e.b);
                         sfx.Fall();
-                        // 先仰倒，再沉入地面
+                        // 先仰倒，再沉入地面（原本就重傷倒在地上的人不必再倒一次）
                         var rot0 = v.root.rotation;
-                        for (float t = 0; t < 1; t += Time.deltaTime / 0.28f)
+                        bool wasLying = lying.Remove(e.b.id);
+                        for (float t = 0; t < 1 && !wasLying; t += Time.deltaTime / 0.28f)
                         {
                             v.root.rotation = rot0 * Quaternion.Euler(-88 * t * t, 0, 0);
                             yield return null;
@@ -2068,6 +2081,7 @@ namespace Jianghu
                             v.root.rotation = rot0 * Quaternion.Euler(-88 * t * t, 0, 0);
                             yield return null;
                         }
+                        lying.Add(e.b.id);
                         Float(v, "重傷倒地", new Color(0.95f, 0.4f, 0.35f), 28, 0.6f);
                         UpdateFog();
                         break;
@@ -2083,7 +2097,8 @@ namespace Jianghu
                         v.root.position = Vis.Cell(world, battle.CellOf(e.b));
                         v.root.rotation = Quaternion.LookRotation(new Vector3(e.b.fx, 0, e.b.fy == 0 && e.b.fx == 0 ? 1 : e.b.fy));
                         v.PoseIdle();
-                        hud.AddBar(e.b);
+                        lying.Remove(e.b.id);
+                        hud.RestoreBar(e.b);
                         hud.SetBar(e.b, e.hp);
                         hud.SetQi(e.b, e.b.qi);
                         sfx.Heal();

@@ -149,10 +149,12 @@ namespace Jianghu
         {
             if (!training || u == null || u.team != 0 || amount <= 0 || !u.alive) return;
             int pct = 100 + u.Mod(Stat.Int) * 5 + (key.StartsWith("W:") && Sect.Of(u).Favors((WeaponClass)Enum.Parse(typeof(WeaponClass), key.Substring(2))) ? 25 : 0);
-            u.masteryCarry += amount * pct;
-            int gain = u.masteryCarry / 100;
+            int carry;
+            u.masteryCarry.TryGetValue(key, out carry);
+            carry += amount * pct;
+            int gain = carry / 100;
+            u.masteryCarry[key] = carry - gain * 100;
             if (gain <= 0) return;
-            u.masteryCarry -= gain * 100;
             int before;
             u.mastery.TryGetValue(key, out before);
             int after = before + gain;

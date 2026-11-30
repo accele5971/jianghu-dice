@@ -34,6 +34,7 @@ namespace Jianghu
             t.alive = false;
             t.down = true;
             t.downOk = t.downFails = 0;
+            t.burn = t.bleed = t.poison = 0; // 倒地之後這些不再發作，免得剛被救起又倒下
             world.occ[CellOf(t)] = -1;
             UpdateVision();
             Log(N(t) + " <color=#D9534F>重傷倒地！</color>旁邊的人用一個動作可以救起；每回合擲一次撐住（10 以上），三次失敗就不治。");
@@ -89,7 +90,12 @@ namespace Jianghu
                                 break;
                             }
                         }
-                if (best >= 0) cell = best;
+                if (best < 0)
+                {
+                    Log("　" + N(t) + " 身邊擠得沒有地方站，還起不來。");
+                    return;
+                }
+                cell = best;
             }
             Place(t, cell);
             w.occ[cell] = (short)t.id;

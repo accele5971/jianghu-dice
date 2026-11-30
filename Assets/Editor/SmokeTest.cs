@@ -2285,6 +2285,29 @@ namespace Jianghu.EditorTools
             bool notYet = b.over == 0;
             Call(b, "Damage", knife, 999, false);
             bool wiped = b.over == -1 && knife.down;
+            // 換圖時生死以隊伍帶來的為準：這張地圖記得他倒著，但他在別處被救起了
+            var away = Scenario.Create();
+            away.mercy = true;
+            away.explore = true;
+            away.Start();
+            Call(away, "Damage", away.units[1], 999, false);
+            var snapshot = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(away.Save()));
+            var comeback = away.SaveParty();
+            comeback.heroes[1].alive = true; comeback.heroes[1].down = false; comeback.heroes[1].hp = 5;
+            var home = Scenario.Create();
+            bool revivedElsewhere = home.Restore(snapshot) && !home.units[1].alive && home.units[1].down;
+            home.LoadParty(comeback);
+            revivedElsewhere &= home.units[1].alive && !home.units[1].down && home.units[1].hp == 5 && home.world.occ[home.CellOf(home.units[1])] == home.units[1].id;
+            // 反過來：在別處倒下的，這裡也倒下，輪到的人換成還站著的
+            var gone = away.SaveParty();
+            var home2 = Scenario.Create();
+            home2.explore = true;
+            home2.Start();
+            home2.active = home2.units[1];
+            home2.LoadParty(gone);
+            revivedElsewhere &= !home2.units[1].alive && home2.units[1].down && home2.active != home2.units[1] && home2.active.alive && home2.world.occ[home2.CellOf(home2.units[1])] != home2.units[1].id;
+            ExpectC(revivedElsewhere, "a hero's life should follow the party across maps (revived elsewhere stands here; fallen elsewhere lies here)");
+
             // 摔死的不走倒地
             var f = Scenario.Create();
             f.mercy = true;
@@ -2390,7 +2413,8 @@ namespace Jianghu.EditorTools
         {
             // ── 地圖定義 ──
             bool defs = Maps.Find("") == Maps.Valley && Maps.Find(null) == Maps.Valley && Maps.Find("camp") == Maps.Camp && Maps.Find("nowhere") == Maps.Valley
-                && Maps.Known("inn") && !Maps.Known("nowhere") && Maps.Inn.indoor && !Maps.Camp.indoor && !Maps.Inn.listed;
+                && Maps.Known("inn") && !Maps.Known("nowhere") && Maps.Inn.indoor && !Maps.Camp.indoor && !Maps.Inn.listed
+                && Maps.Inn.entries.ContainsKey("door") && Maps.Weaver.entries.ContainsKey("door");
 
             // ── 後寨：柵牆、寨門、石台、聚義廳 ──
             var camp = Scenario.Create("camp");
@@ -2457,8 +2481,18 @@ namespace Jianghu.EditorTools
             k.nerves = false;
             k.Start();
             bool fighting = !k.exploring && k.round > 0;
-            foreach (var u in k.units) if (u.team == 1 && u.alive) Call(k, "Damage", u, 9999, false);
-            bool cleared = k.over == 0 && k.exploring && k.active != null && k.active.team == 0 && k.Quests().Count == 0;
+            // 留下最後一個，讓俠客用自己的招式打倒他（這是一場仗最常見的收尾方式）
+            Unit last = null, finisher = k.units[0];
+            foreach (var u in k.units) if (u.team == 1 && u.alive) { if (last == null) last = u; else Call(k, "Damage", u, 9999, false); }
+            bool stillFighting = !k.exploring && last != null && last.alive;
+            last.hp = 1;
+            Teleport(k, last, Orth(k, k.CellOf(finisher)));
+            int swings = 0;
+            while (last.alive && swings++ < 200) { finisher.actionLeft = true; k.UseSkill(finisher, finisher.skills[0], last, -1); }
+            bool cleared = stillFighting && !last.alive && k.over == 0 && k.exploring && k.active != null && k.active.team == 0 && k.Quests().Count == 0;
+            k.EndTurn();                                       // 等候片刻：仍然是自由行動，不會憑空擲先攻
+            cleared &= k.exploring && k.round == 0;
+            foreach (var u in k.units) if (u.team == 0) cleared &= u.knownCell < 0;
             k.Drain();
 
             Note("Map scenario: definitions " + defs + "; rear camp built (palisade, gate, platforms, hall, 7 foes) " + built + ", walkable through the gate and up the steps " + paths
@@ -2555,6 +2589,9 @@ namespace Jianghu.EditorTools
             int bx = brawler.x, by = brawler.y;
             Call(b, "Push", brawler, 1, 0, 1, "震退");
             heavy &= brawler.x == bx && brawler.y == by && brawler.ap.steady == 1;
+            bool noisyBefore = brawler.Clanky;
+            SetMastery(brawler, kHeavy, 700);
+            heavy &= noisyBefore && !brawler.Clanky;   // 鐵甲加鐵裙甲：同一類的每一件都不再有聲響
             var c2 = Scenario.Create();
             Unit s2 = c2.units[0];
             Arm(c2, s2, Gears.Chain);

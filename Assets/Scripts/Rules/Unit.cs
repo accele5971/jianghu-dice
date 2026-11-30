@@ -55,7 +55,10 @@ namespace Jianghu
                 if (g == null) continue;
                 armor += g.armor;
                 if (g.dexCap < dexCap) dexCap = g.dexCap;
-                bool quiet = (g == upper && (upPerk.knack & Knack.Quiet) != 0) || (g == offhand && (shPerk.knack & Knack.Quiet) != 0);
+                // 上身那一類練到不再有聲響：同一類的每一件（裙甲、鐵靴、頭盔）都算；盾另外看盾的熟練度
+                bool shield = g == offhand && !g.IsWeapon;
+                bool quiet = shield ? (shPerk.knack & Knack.Quiet) != 0
+                                    : upper != null && g.armorClass == upper.armorClass && (upPerk.knack & Knack.Quiet) != 0;
                 if ((g.noisy && !quiet) || g.heavy) noisy = true;
                 move += g.move; jump += g.jump;
                 gearStealth += g.stealth; gearPerception += g.perception;
@@ -157,7 +160,7 @@ namespace Jianghu
 
         // 熟練度（見 Mastery）：鍵 → 點數
         public readonly System.Collections.Generic.Dictionary<string, int> mastery = new System.Collections.Generic.Dictionary<string, int>();
-        public int masteryCarry;     // 還沒湊滿 1 點的零頭（百分之一點）
+        public readonly System.Collections.Generic.Dictionary<string, int> masteryCarry = new System.Collections.Generic.Dictionary<string, int>(); // 各條還沒湊滿 1 點的零頭（百分之一點），不存檔
         public Perk wp = new Perk(), ap = new Perk(); // 手上兵器、身上護甲與盾目前生效的熟練度特性加總（RefreshGear 算出來）
         public bool surged;          // 本回合已經拿過「命中後多 2 點移動」
 

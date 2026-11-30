@@ -58,7 +58,7 @@ namespace Jianghu
         public byte[] seen;
         public int turn, round, clock, over, active, alerts, foesAtStart, exploreClock, cloudSeq, silver, xp, level;
         public string[] questPaid;
-        public bool originsApplied, cleared;
+        public bool originsApplied, cleared, combatPending;
         public bool exploring, started, moraleHalf, moraleBoss;
     }
 
@@ -81,7 +81,7 @@ namespace Jianghu
             var d = new SaveData
             {
                 turn = turn, round = round, clock = clock, over = over, active = active != null ? active.id : -1, alerts = alerts,
-                foesAtStart = foesAtStart, exploreClock = exploreClock, cloudSeq = cloudSeq, silver = silver, xp = xp, level = level, questPaid = questPaid.ToArray(), originsApplied = originsApplied, cleared = cleared,
+                foesAtStart = foesAtStart, exploreClock = exploreClock, cloudSeq = cloudSeq, silver = silver, xp = xp, level = level, questPaid = questPaid.ToArray(), originsApplied = originsApplied, cleared = cleared, combatPending = combatPending,
                 exploring = exploring, started = started, moraleHalf = moraleHalf, moraleBoss = moraleBoss,
                 seen = (byte[])vision.seen.Clone(), place = place,
             };
@@ -227,7 +227,7 @@ namespace Jianghu
             questPaid.Clear();
             if (d.questPaid != null) questPaid.AddRange(d.questPaid);
             active = d.active >= 0 && d.active < units.Count ? units[d.active] : null;
-            combatPending = false; inTick = false;
+            combatPending = d.combatPending; inTick = false;
 
             atlas.Clear();
             if (d.mapIds != null && d.mapJsons != null)
@@ -275,14 +275,44 @@ namespace Jianghu
                         var it = Item.Find(s.bagItems[i]);
                         if (it != null) { var stack = new ItemStack { item = it, n = s.bagCounts[i] }; StampSeq(stack); u.bag.Add(stack); }
                     }
+                // 生死以隊伍帶來的為準：在別處倒下的，這裡也倒下；在別處被救起的，這裡也站起來
                 if (u.alive && !s.alive) { u.alive = false; world.occ[CellOf(u)] = -1; }
+                else if (!u.alive && s.alive)
+                {
+                    int cell = FreeNear(CellOf(u));
+                    if (cell >= 0) { Place(u, cell); world.occ[cell] = (short)u.id; u.alive = true; }
+                }
             }
+            // 輪到的人如果已經不在了，換一個還站著的
+            if (active == null || (active.team == 0 && !active.alive))
+                foreach (var h in units) if (h.team == 0 && h.alive) { active = h; break; }
             stash.Clear();
             if (p.stash != null) foreach (var n in p.stash) { var g = Gears.Find(n); if (g != null) stash.Add(g); }
             silver = p.silver;
             xp = p.xp; level = Math.Max(1, p.level); originsApplied = p.originsApplied;
             questPaid.Clear();
             if (p.questPaid != null) questPaid.AddRange(p.questPaid);
+        }
+
+        // cell 本身沒人就用它，否則找最近的空地；找不到回傳 -1
+        int FreeNear(int cell)
+        {
+            var w = world;
+            int cx = w.X(cell), cy = w.Y(cell), cz = w.Z(cell);
+            for (int r = 0; r < 7; r++)
+                for (int dy = -r; dy <= r; dy++)
+                    for (int dx = -r; dx <= r; dx++)
+                    {
+                        if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r) continue;
+                        for (int z = Math.Min(w.H - 2, cz + 2); z >= Math.Max(1, cz - 2); z--)
+                        {
+                            if (!w.Standable(cx + dx, cy + dy, z)) continue;
+                            int c = w.Idx(cx + dx, cy + dy, z);
+                            if (w.occ[c] < 0 && !w.blocked[c]) return c;
+                            break;
+                        }
+                    }
+            return -1;
         }
 
         // 把存檔裡的成長資料（等級、屬性、專長、出身、氣血內力上限）套到 u 身上

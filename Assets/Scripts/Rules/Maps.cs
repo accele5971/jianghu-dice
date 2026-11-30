@@ -26,8 +26,8 @@ namespace Jianghu
             .Entry("start", 3, 18).Entry("village", 6, 30).Entry("east-road", 32, 19);
         public static readonly MapDef Camp = new MapDef { id = "camp", name = "黑風後寨", blurb = "山道盡頭的後寨，柵牆圍著聚義廳。", build = Scenario.Camp, arrive = "gate" }
             .Entry("gate", 2, 15);
-        public static readonly MapDef Inn = new MapDef { id = "inn", name = "食樓", indoor = true, listed = false, build = () => Scenario.Interior("inn"), arrive = "door" };
-        public static readonly MapDef Weaver = new MapDef { id = "weaver", name = "繡坊", indoor = true, listed = false, build = () => Scenario.Interior("weaver"), arrive = "door" };
+        public static readonly MapDef Inn = new MapDef { id = "inn", name = "食樓", indoor = true, listed = false, build = () => Scenario.Interior("inn"), arrive = "door" }.Entry("door", 5, 7);
+        public static readonly MapDef Weaver = new MapDef { id = "weaver", name = "繡坊", indoor = true, listed = false, build = () => Scenario.Interior("weaver"), arrive = "door" }.Entry("door", 4, 6);
 
         public static readonly MapDef[] All = { Valley, Camp, Inn, Weaver };
 
@@ -65,9 +65,12 @@ namespace Jianghu
             if (entry == null || !Map.entries.TryGetValue(entry, out at)) return false;
             var w = world;
             foreach (var u in units) if (u.team == 0 && u.alive) w.occ[CellOf(u)] = -1;
-            foreach (var u in units)
+            // 先擺站著的，再擺倒地的（倒地的人被同伴帶著走，躺在入口旁，不佔格子）
+            var party = new List<Unit>();
+            foreach (var u in units) if (u.team == 0 && u.alive) party.Add(u);
+            foreach (var u in units) if (u.team == 0 && u.down) party.Add(u);
+            foreach (var u in party)
             {
-                if (u.team != 0 || !u.alive) continue;
                 int cell = -1;
                 for (int r = 0; r < 6 && cell < 0; r++)
                     for (int dy = -r; dy <= r && cell < 0; dy++)
@@ -86,6 +89,7 @@ namespace Jianghu
                         }
                 if (cell < 0) cell = CellOf(u); // 實在沒地方：留在原地
                 Place(u, cell);
+                if (!u.alive) continue;        // 倒地的人只挪位置
                 w.occ[cell] = (short)u.id;
                 // 面向地圖中央
                 SetFacing(u, w.W / 2 - u.x, w.D / 2 - u.y);

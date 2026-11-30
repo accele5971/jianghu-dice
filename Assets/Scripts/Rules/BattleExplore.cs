@@ -74,8 +74,26 @@ namespace Jianghu
             if (!exploring || inTick || over != 0) return;
             while (exploreClock >= TickCost && !combatPending && over == 0) { exploreClock -= TickCost; ExploreTick(); }
             if (over != 0) return;
-            if (combatPending) { BeginCombat(); return; }
+            if (combatPending)
+            {
+                // 場上已經沒有敵人了：沒有仗可打（在客棧裡丟霹靂彈、最後一個敵人剛被一擊打倒）
+                bool anyFoe = false;
+                foreach (var x in units) if (x.team == 1 && x.alive) { anyFoe = true; break; }
+                if (!anyFoe) combatPending = false;
+                else if (deferCombat) return;   // 換圖途中：先記著，等畫面建好再開打
+                else { BeginCombat(); return; }
+            }
             foreach (var h in units) if (h.team == 0 && h.alive) Refill(h);
+        }
+
+        /// <summary>換圖途中設為 true：被發現了也先不擲先攻（不然敵人的回合會在畫面出現之前就結算掉）。不存檔。</summary>
+        public bool deferCombat;
+
+        /// <summary>畫面建好之後呼叫：把換圖途中記下的「被發現了」結算掉——有的話現在才擲先攻。</summary>
+        public void Settle()
+        {
+            deferCombat = false;
+            AfterAction();
         }
 
         // 自由行動時過了一輪：我方的增益結束、重擲潛行、狀態發作；敵人各自張望或走回崗位
@@ -122,6 +140,7 @@ namespace Jianghu
             if (active == null || active.team != 0 || !active.alive)
                 foreach (var h in units) if (h.team == 0 && h.alive) { active = h; break; }
             RaiseFallen(); // 還倒著的人被扶起來
+            foreach (var h in units) if (h.team == 0) { h.knownCell = -1; h.inSight = false; }
             foreach (var h in units) if (h.team == 0 && h.alive) Refill(h);
             Log("<color=#9FE0C0>四下再無敵蹤，可以自由行動了。</color>");
             Emit(new Ev { type = EvType.TurnStart, a = active, n = 0 });

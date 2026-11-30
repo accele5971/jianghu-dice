@@ -245,7 +245,7 @@ namespace Jianghu
         /// </summary>
         public bool Dormant(Unit u)
         {
-            if (u.team == 0 || u.fleeing || u.stun || u.surprised || u.poison > 0 || u.bleed > 0) return false;
+            if (u.team == 0 || u.fleeing || u.stun || u.surprised || u.poison > 0 || u.bleed > 0 || u.burn > 0) return false;
             if (u.homeCell >= 0 && CellOf(u) != u.homeCell) return false; // 不在崗位上：要走回去
             foreach (var t in units)
             {
@@ -846,9 +846,10 @@ namespace Jianghu
 
         public bool UseSkill(Unit u, Skill sk, Unit target, int cell)
         {
+            bool roaming = exploring; // 出手之前就在自由行動（出手途中可能剛好把敵人清空而回到自由行動，那不算先動手）
             if (!UseSkillCore(u, sk, target, cell)) return false;
             // 自由行動時先動手：打完這一下就擲先攻
-            if (exploring && (sk.kind == SkillKind.Attack || sk.kind == SkillKind.Aoe || sk.kind == SkillKind.Shout)) combatPending = true;
+            if (roaming && exploring && (sk.kind == SkillKind.Attack || sk.kind == SkillKind.Aoe || sk.kind == SkillKind.Shout)) combatPending = true;
             AfterAction();
             return true;
         }
@@ -1293,7 +1294,9 @@ namespace Jianghu
             {
                 int dmg = Dice.Roll(new DiceExpr(fall / 2, 6));
                 Log("　" + N(t) + " 被震落 " + fall + " 層，摔傷 <b>" + dmg + "</b>");
+                falling = true;
                 Damage(t, dmg, false);
+                falling = false;
             }
             else if (slam)
             {

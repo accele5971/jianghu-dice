@@ -943,6 +943,13 @@ namespace Jianghu
             bars[u.id].root.gameObject.SetActive(false);
         }
 
+        /// <summary>把收起來的血條再顯示出來（倒地的人被救起）。血條是照單位編號排的，不能再呼叫 AddBar 多加一條。</summary>
+        public void RestoreBar(Unit u)
+        {
+            bars[u.id].shown = true;
+            bars[u.id].root.gameObject.SetActive(true);
+        }
+
         /// <summary>每幀把血條與提示框對到螢幕位置。</summary>
         public void Follow(Camera cam, List<UnitView> views)
         {

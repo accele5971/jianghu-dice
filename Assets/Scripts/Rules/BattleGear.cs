@@ -158,8 +158,9 @@ namespace Jianghu
 
         public bool UseItem(Unit u, Item item, Unit target, int cell = -1)
         {
+            bool roaming = exploring;
             if (!UseItemCore(u, item, target, cell)) return false;
-            if (exploring && (item.kind == ItemKind.Lime || item.kind == ItemKind.Bomb)) combatPending = true; // 對敵人出手
+            if (roaming && exploring && (item.kind == ItemKind.Lime || item.kind == ItemKind.Bomb)) combatPending = true; // 對敵人出手
             AfterAction();
             return true;
         }
