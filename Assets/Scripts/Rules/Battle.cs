@@ -40,11 +40,8 @@ namespace Jianghu
         public readonly List<Unit> units = new List<Unit>();
         public readonly List<Unit> order = new List<Unit>();
 
-        /// <summary>這場戲在哪裡：空字串是山谷（主地圖），"inn"、"weaver" 是室內場景。</summary>
+        /// <summary>這場戲在哪一張地圖（Maps 裡的 id）：空字串是主地圖青石谷。</summary>
         public string place = "";
-        /// <summary>人在室內時，外面那張地圖當下的存檔（JSON 文字，由畫面層產生與解讀）。</summary>
-        public string outerJson = "";
-        public bool Indoors { get { return place.Length > 0; } }
 
         public Unit active;
         public int round;
@@ -159,6 +156,7 @@ namespace Jianghu
         {
             for (int safety = 0; over == 0 && safety < 100000; safety++)
             {
+                if (exploring) return; // 打到一半敵人清空了：已經回到自由行動
                 turn = (turn + 1) % order.Count;
                 if (turn == 0)
                 {
@@ -1206,7 +1204,12 @@ namespace Jianghu
                 if (!u.alive) continue;
                 if (u.team == 0) heroes = true; else foes = true;
             }
-            if (Indoors && heroes) return; // 室內沒有敵人，不算打贏
+            // 主地圖以外：敵人清空不算結局，回到自由行動（主地圖的黑風寨打完才是勝利；之後也會改成戰後續玩）
+            if (Away && heroes)
+            {
+                if (!foes && !exploring && round > 0) ResumeExplore();
+                return;
+            }
             if (!foes || !heroes)
             {
                 over = foes ? -1 : 1;

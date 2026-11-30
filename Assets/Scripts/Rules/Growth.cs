@@ -127,7 +127,7 @@ namespace Jianghu
         /// <summary>已完成的任務發放歷練（每個任務一次）。畫面層在每次事件播完後呼叫。</summary>
         public void PayQuests()
         {
-            if (Indoors) return;
+            if (Away) return;
             foreach (var q in Quests())
                 if (q.Done && !questPaid.Contains(q.title)) { questPaid.Add(q.title); GainXp(Growth.QuestXp, "完成「" + q.title + "」"); }
         }

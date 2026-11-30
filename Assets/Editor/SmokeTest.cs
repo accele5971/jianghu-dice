@@ -541,6 +541,7 @@ namespace Jianghu.EditorTools
                     FoeScenarios();
                     GrowthScenarios();
                     MasteryScenarios();
+                    MapScenarios();
                     Battle.TrainingDefault = true;
                     // 最後讀取開場時存的檔：整個場景會重建，下兩步檢查它
                     if (!(bool)CallR(gc, "LoadGame")) { problems.Add("load: LoadGame refused the save made at the start"); Finish(); break; }
@@ -2213,6 +2214,95 @@ namespace Jianghu.EditorTools
             ExpectGr(kill && up && five, "defeating foes should give xp; levels should add hp, qi, proficiency and picks");
             ExpectGr(tough && points && feats && iron, "feats and stat points should take effect");
             ExpectGr(kept && carried && quest, "growth should survive saving, scene changes, and quests should pay xp once");
+        }
+
+        // ───────── 多張地圖：地圖集、出入口、後寨 ─────────
+
+        static void ExpectMp(bool cond, string what) { if (!cond) problems.Add("map scenario: " + what); }
+
+        static void MapScenarios()
+        {
+            // ── 地圖定義 ──
+            bool defs = Maps.Find("") == Maps.Valley && Maps.Find(null) == Maps.Valley && Maps.Find("camp") == Maps.Camp && Maps.Find("nowhere") == Maps.Valley
+                && Maps.Known("inn") && !Maps.Known("nowhere") && Maps.Inn.indoor && !Maps.Camp.indoor && !Maps.Inn.listed;
+
+            // ── 後寨：柵牆、寨門、石台、聚義廳 ──
+            var camp = Scenario.Create("camp");
+            var cw = camp.world;
+            int g = MapGen.VillageH, foes = 0, bosses = 0;
+            foreach (var u in camp.units) if (u.team == 1) { foes++; if (u.boss) bosses++; }
+            Prop way = FirstProp(camp, PropKind.Door);
+            bool built = camp.place == "camp" && camp.Away && !camp.Indoors && cw.W == 30 && foes == 7 && bosses == 1 && way != null && way.to == "" && way.entry == "east-road"
+                && cw.Get(5, 8, g) == Block.Wall && cw.Get(24, 20, g + 2) == Block.Wall && cw.Get(5, 15, g) == Block.Air      // 柵牆與寨門
+                && cw.Standable(22, 7, g + 3) && cw.Get(21, 6, g + 1) == Block.Stair                                           // 石台與石階
+                && cw.CoverAbove(19, 14, g) >= 0 && cw.Get(19, 16, g) == Block.Air;                                            // 聚義廳的屋頂與門
+            // 從寨門走得進院子；穿重甲的人也走得上石台（石階一階一層）
+            camp.nerves = false;
+            Unit heavy = camp.units[1];
+            Teleport(camp, heavy, cw.Idx(6, 15, g));
+            heavy.moveLeft = 40;
+            camp.ComputeReach(heavy);
+            bool paths = camp.pf.CostOf(cw.Idx(12, 15, g)) > 0 && camp.pf.CostOf(cw.Idx(22, 6, g + 3)) > 0 && heavy.Climb == 0;
+
+            // ── 入口：把隊伍擺到指定的地方 ──
+            var v = Scenario.Create();
+            v.explore = true;
+            v.Start();
+            bool moved = v.PlaceParty("east-road") && !v.PlaceParty("no-such-entry") && !v.PlaceParty(null);
+            int[] at = Maps.Valley.entries["east-road"];
+            foreach (var u in v.units)
+                if (u.team == 0) moved &= Cheb(u, at[0], at[1]) <= 6 && v.world.occ[v.CellOf(u)] == u.id && v.world.Standable(u.x, u.y, u.z);
+
+            // ── 旅程：青石谷 → 後寨 → 青石谷，各自的現況都留著 ──
+            var a = Scenario.Create();
+            a.explore = true;
+            a.Start();
+            Prop chest = FirstProp(a, PropKind.Chest);
+            Teleport(a, a.units[2], Orth(a, chest.cell));
+            for (int i = 0; i < 60 && !chest.open; i++) { a.units[2].freeLeft = true; a.Interact(a.units[2], chest); }
+            a.silver = 77;
+            Prop road = null;
+            foreach (var p in a.props) if (p.kind == PropKind.Door) road = p;
+            bool exit = road != null && road.to == "camp" && road.entry == "gate" && a.exploring;
+
+            var d1 = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(GameController.Journey(a, "camp", "gate")));
+            var c1 = Scenario.Create(d1.place);
+            bool there = c1.Restore(d1) && c1.place == "camp" && c1.silver == 77 && c1.atlas.Count == 1 && c1.atlas.ContainsKey("") && c1.units[2].bag.Count == a.units[2].bag.Count;
+            // 在後寨打倒一個人、開一口箱子，再回青石谷
+            c1.nerves = false;
+            Unit victim = c1.units[3];
+            Call(c1, "Damage", victim, 999, false);
+            Prop crate = FirstProp(c1, PropKind.Crate);
+            var d2 = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(GameController.Journey(c1, "", "east-road")));
+            var a2 = Scenario.Create(d2.place);
+            bool back = a2.Restore(d2) && a2.place == "" && FirstProp(a2, PropKind.Chest).open && a2.atlas.Count == 1 && a2.atlas.ContainsKey("camp")
+                && a2.xp == c1.xp && a2.xp > 0 && Cheb(a2.units[0], at[0], at[1]) <= 6;
+            // 再去一次後寨：倒下的人還是倒著的
+            bool again = false;
+            if (back)
+            {
+                var d3 = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(GameController.Journey(a2, "camp", "gate")));
+                var c3 = Scenario.Create(d3.place);
+                again = c3.Restore(d3) && !c3.units[3].alive && c3.atlas.ContainsKey("") && !c3.atlas.ContainsKey("camp") && c3.props.Count >= c1.props.Count;
+            }
+
+            // ── 主地圖以外：敵人清空就回到自由行動，不算結局 ──
+            var k = Scenario.Create("camp");
+            k.nerves = false;
+            k.Start();
+            bool fighting = !k.exploring && k.round > 0;
+            foreach (var u in k.units) if (u.team == 1 && u.alive) Call(k, "Damage", u, 9999, false);
+            bool cleared = k.over == 0 && k.exploring && k.active != null && k.active.team == 0 && k.Quests().Count == 0;
+            k.Drain();
+
+            Note("Map scenario: definitions " + defs + "; rear camp built (palisade, gate, platforms, hall, 7 foes) " + built + ", walkable through the gate and up the steps " + paths
+                + "; party placed at a named entry " + moved + "; valley has the road out " + exit + ", arrived in the camp with the party and the valley in the atlas " + there
+                + ", back in the valley with its chest still open and the xp earned " + back + ", the camp remembers who fell " + again
+                + "; away from the main map a cleared field returns to free roam " + (fighting && cleared));
+            ExpectMp(defs && built && paths, "the rear camp should be a defined, walkable map");
+            ExpectMp(moved, "PlaceParty should put the heroes at a named entry");
+            ExpectMp(exit && there && back && again, "travelling between maps should keep each map's state and carry the party");
+            ExpectMp(fighting && cleared, "clearing the foes away from the main map should resume free roam instead of ending the game");
         }
 
         // ───────── 熟練度 ─────────

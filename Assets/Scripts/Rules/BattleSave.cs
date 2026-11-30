@@ -44,10 +44,11 @@ namespace Jianghu
     [Serializable]
     public sealed class SaveData
     {
-        public const int Current = 7; // 出場人物或物件的初始配置一改，就要加一
+        public const int Current = 8; // 出場人物或物件的初始配置一改，就要加一
         public int version = Current;
         public string savedAt = "";
-        public string place = "", outerJson = "";
+        public string place = "";
+        public string[] mapIds, mapJsons;   // 地圖集：去過的其他地圖各自的存檔（JSON）
         public UnitSave[] units;
         public PropSave[] props;
         public CloudSave[] clouds;
@@ -81,8 +82,11 @@ namespace Jianghu
                 turn = turn, round = round, clock = clock, over = over, active = active != null ? active.id : -1, alerts = alerts,
                 foesAtStart = foesAtStart, exploreClock = exploreClock, cloudSeq = cloudSeq, silver = silver, xp = xp, level = level, questPaid = questPaid.ToArray(), originsApplied = originsApplied,
                 exploring = exploring, started = started, moraleHalf = moraleHalf, moraleBoss = moraleBoss,
-                seen = (byte[])vision.seen.Clone(), place = place, outerJson = outerJson,
+                seen = (byte[])vision.seen.Clone(), place = place,
             };
+            d.mapIds = new string[atlas.Count];
+            d.mapJsons = new string[atlas.Count];
+            { int ai = 0; foreach (var kv in atlas) { d.mapIds[ai] = kv.Key; d.mapJsons[ai++] = kv.Value; } }
 
             d.units = new UnitSave[units.Count];
             for (int i = 0; i < units.Count; i++)
@@ -223,7 +227,9 @@ namespace Jianghu
             active = d.active >= 0 && d.active < units.Count ? units[d.active] : null;
             combatPending = false; inTick = false;
 
-            outerJson = d.outerJson ?? "";
+            atlas.Clear();
+            if (d.mapIds != null && d.mapJsons != null)
+                for (int i = 0; i < d.mapIds.Length && i < d.mapJsons.Length; i++) atlas[d.mapIds[i]] = d.mapJsons[i];
             stash.Clear();
             if (d.stash != null) foreach (var n in d.stash) { var g = Gears.Find(n); if (g != null) stash.Add(g); }
             if (d.seen != null && d.seen.Length == vision.seen.Length) Array.Copy(d.seen, vision.seen, d.seen.Length);

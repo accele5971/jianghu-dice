@@ -232,6 +232,41 @@ namespace Jianghu
             return w;
         }
 
+        /// <summary>
+        /// 黑風後寨（30×30）：平整的院子，四周一圈三層高的柵牆（西面中段開寨門），
+        /// 院子東側一座聚義廳，東北、東南角各一座三層高的石台，有石階可上。
+        /// </summary>
+        public static VoxelWorld Camp()
+        {
+            const int S = 30, x0 = 5, x1 = 24, y0 = 5, y1 = 24;
+            var w = new VoxelWorld(S, S, H);
+            int g = VillageH;
+            for (int y = 0; y < S; y++)
+                for (int x = 0; x < S; x++)
+                {
+                    bool inside = x >= x0 && x <= x1 && y >= y0 && y <= y1;
+                    // 牆外的野地有一點起伏，寨門前的路保持平整
+                    int h = g + (!inside && Math.Abs(y - 15) > 2 && Hashing.Hash(x, y, 77) < 0.16f ? 1 : 0);
+                    for (int z = 0; z < h; z++) w.Set(x, y, z, z == h - 1 ? Block.Grass : z >= h - 3 ? Block.Dirt : Block.Stone);
+                    bool wall = inside && (x == x0 || x == x1 || y == y0 || y == y1);
+                    bool gate = x == x0 && (y == 14 || y == 15 || y == 16);
+                    if (wall && !gate) for (int dz = 0; dz < WallH; dz++) w.Set(x, y, g + dz, Block.Wall);
+                }
+            // 兩座石台（2×2，高 3 層）與上去的石階
+            foreach (int ty in new[] { 6, 22 })
+            {
+                for (int y = ty; y <= ty + 1; y++)
+                    for (int x = 22; x <= 23; x++)
+                        for (int dz = 0; dz < 3; dz++) w.Set(x, y, g + dz, Block.Stone);
+                for (int k = 1; k <= 2; k++)
+                    for (int dz = 0; dz < k; dz++) w.Set(19 + k, ty, g + dz, Block.Stair);
+            }
+            // 聚義廳：7×6，門朝南
+            House(w, 16, 11, 7, 6, 19);
+            CoverMap.Build(w);
+            return w;
+        }
+
         /// <summary>屋內地面比屋外高幾層（0：與村子的地面齊平）。牆高 3 層，其上是瓦頂。</summary>
         public const int WallH = 3;
 

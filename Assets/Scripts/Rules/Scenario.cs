@@ -16,11 +16,62 @@ namespace Jianghu
         /// <summary>建立一場戲。place 是空字串時是山谷（主地圖），否則是室內場景（"inn"、"weaver"）。</summary>
         public static Battle Create(string place)
         {
-            return string.IsNullOrEmpty(place) ? Create() : Interior(place);
+            return Maps.Find(place).build();
+        }
+
+        /// <summary>
+        /// 黑風後寨：從青石谷東邊的山道過來。柵牆圍著一座院子，西面開一道寨門；
+        /// 院子東側是聚義廳，東北、東南各有一座石台，弓手守在上面。
+        /// </summary>
+        public static Battle Camp()
+        {
+            var w = MapGen.Camp();
+            var b = new Battle(w) { place = "camp" };
+            int z = MapGen.VillageH;
+            int[,] hero = { { 2, 15 }, { 1, 14 }, { 1, 16 } };
+            for (int i = 0; i < Db.Heroes.Length; i++)
+            {
+                var u = b.AddUnit(Db.Heroes[i], 0, w.Idx(hero[i, 0], hero[i, 1], z));
+                u.fx = 1; u.fy = 0; u.homeFx = 1; u.homeFy = 0;
+            }
+            // 守寨門的兩個、院子裡的兩個、石台上的兩名弓手、廳裡的二當家
+            int[,] guards = { { 8, 13 }, { 8, 16 }, { 13, 9 }, { 13, 20 } };
+            for (int i = 0; i < guards.GetLength(0); i++)
+            {
+                var u = b.AddUnit(Db.Bandit, 1, w.Idx(guards[i, 0], guards[i, 1], z), "後寨山賊" + Ord[i]);
+                u.ai = (AiKind)(i % 3);
+                u.fx = -1; u.fy = 0; u.homeFx = -1; u.homeFy = 0;
+            }
+            int[,] towers = { { 22, 7 }, { 22, 22 } };
+            for (int i = 0; i < towers.GetLength(0); i++)
+            {
+                int tz = w.TopStand(towers[i, 0], towers[i, 1]);
+                var u = b.AddUnit(Db.Archer, 1, w.Idx(towers[i, 0], towers[i, 1], tz), "後寨弓手" + Ord[i]);
+                u.fx = -1; u.fy = 0; u.homeFx = -1; u.homeFy = 0;
+            }
+            {
+                var u = b.AddUnit(Db.Lieutenant, 1, w.Idx(19, 14, z));
+                u.fx = 0; u.fy = 1; u.homeFx = 0; u.homeFy = 1;
+            }
+
+            // 回青石谷的山道口（寨門外）
+            b.AddProp(new Prop { kind = PropKind.Door, cell = w.Idx(0, 15, z), name = "下山的山道", to = "", entry = "east-road" });
+            // 院子裡：寨門內兩桶火油、一座兵器架、兩口木箱；廳裡一只鐵箱
+            b.AddProp(PropKind.Barrel, w.Idx(10, 12, z), "火油桶");
+            b.AddProp(PropKind.Barrel, w.Idx(10, 18, z), "火油桶");
+            var rack = b.AddProp(PropKind.Rack, w.Idx(14, 22, z), "後寨兵器架");
+            rack.gears.Add(Gears.HeavySword); rack.gears.Add(Gears.Staff);
+            var crate = b.AddProp(PropKind.Crate, w.Idx(7, 22, z), "糧草木箱");
+            crate.items.Add(Item.Salve); crate.items.Add(Item.Salve); crate.silver = 8;
+            crate = b.AddProp(PropKind.Crate, w.Idx(7, 7, z), "雜物木箱");
+            crate.items.Add(Item.Caltrops); crate.items.Add(Item.SmokeBomb);
+            var chest = b.AddProp(PropKind.IronChest, w.Idx(21, 13, z), "二當家的鐵箱", 16);
+            chest.gears.Add(Gears.Flute); chest.items.Add(Item.Thunder); chest.items.Add(Item.QiPill); chest.silver = 80;
+            return b;
         }
 
         // 室內場景：只有三位俠客、店家、出口與幾件擺設，沒有敵人
-        static Battle Interior(string place)
+        public static Battle Interior(string place)
         {
             var kind = place == "inn" ? ShopKind.Inn : ShopKind.Weaver;
             var w = MapGen.Interior(kind);
@@ -32,7 +83,7 @@ namespace Jianghu
                 var u = b.AddUnit(Db.Heroes[i], 0, w.Idx(hx[i], w.D - 2, z));
                 u.fx = 0; u.fy = -1; u.homeFx = 0; u.homeFy = -1;
             }
-            b.AddProp(PropKind.Door, w.Idx(mx, w.D - 1, z), "門口");
+            b.AddProp(new Prop { kind = PropKind.Door, cell = w.Idx(mx, w.D - 1, z), name = "門口", to = "", entry = null }); // 回到進門前站的地方
             // 食樓的掌櫃站在大堂（北邊是二樓底下）；二樓放著一只匣子
             b.AddProp(new Prop { kind = PropKind.Building, keeper = true, shop = kind, cell = kind == ShopKind.Inn ? w.Idx(mx - 2, 5, z) : w.Idx(mx, 1, z), name = kind == ShopKind.Inn ? "食樓掌櫃" : "繡坊繡娘",
                                  look = Looks.Hermit.Clone(), fx = 0, fy = 1 });
@@ -260,6 +311,10 @@ namespace Jianghu
                 r.items.Add(Item.Salve); r.items.Add(Item.Lime);
                 r.silver = 4;
             }
+
+            // 東邊的山道口：通往黑風後寨
+            c = Near(b, 34, 19);
+            if (c >= 0) b.AddProp(new Prop { kind = PropKind.Door, cell = c, name = "往後寨的山道", to = "camp", entry = "gate" });
 
             // 斷魂崖頂的石匣：爬得上去的人才拿得到
             c = Near(b, (int)MapGen.MesaX, (int)MapGen.MesaY);

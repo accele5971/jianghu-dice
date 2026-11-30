@@ -111,6 +111,20 @@ namespace Jianghu
             inTick = false;
         }
 
+        /// <summary>這張地圖上的敵人都清空了：結束回合制，回到自由行動。</summary>
+        void ResumeExplore()
+        {
+            exploring = true;
+            combatPending = false;
+            exploreClock = 0;
+            round = 0;
+            if (active == null || active.team != 0 || !active.alive)
+                foreach (var h in units) if (h.team == 0 && h.alive) { active = h; break; }
+            foreach (var h in units) if (h.team == 0 && h.alive) Refill(h);
+            Log("<color=#9FE0C0>四下再無敵蹤，可以自由行動了。</color>");
+            Emit(new Ev { type = EvType.TurnStart, a = active, n = 0 });
+        }
+
         // 被發現了，或有人先動手：擲先攻，進入回合制
         void BeginCombat()
         {

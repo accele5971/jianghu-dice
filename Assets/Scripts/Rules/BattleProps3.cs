@@ -94,7 +94,7 @@ namespace Jianghu
                     return p.keeper ? Prop.ShopNames[(int)p.shop] + "的主人。走到旁邊點他（或按 F）說話、買賣；打起來就不做生意了。\n身上銀兩：" + silver + " 兩"
                                     : Prop.ShopNames[(int)p.shop] + "。走到旁邊點它（或按 F）進門，裡面是另一個場景，全隊一起進去。打起來就進不去了。";
                 case PropKind.Door:
-                    return "出門：走到旁邊點它（或按 F），全隊回到外面。";
+                    return "通往「" + Maps.Find(p.to).name + "」：走到旁邊點它（或按 F），全隊一起過去。打起來就走不了。";
             }
             return "";
         }

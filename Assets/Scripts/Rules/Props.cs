@@ -33,6 +33,8 @@ namespace Jianghu
         public int silver;    // 裡面的銀兩
         public int owner = -1; // 鐵蒺藜是哪一方撒的（那一方的人不會踩到）
         public ShopKind shop; // 房舍的種類
+        public string to = "";     // 出入口（Door）通往哪一張地圖
+        public string entry;       // 到了那邊落在哪個入口；null 表示回到離開時的位置
         public bool keeper;   // 這個「房舍」其實是站在屋裡的店家（屋子本身是體素蓋的）；否則是一整棟門面，進門會換場景
         public int sx = 1, sy = 1; // 佔地（格）：cell 是西北角。只有房舍大於 1×1
         public bool gone;     // 已從地圖上消失（滾石落水、絆索被觸發或拆除）

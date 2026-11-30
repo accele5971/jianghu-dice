@@ -114,7 +114,7 @@ namespace Jianghu
 
         // ───────── 選單、設定、任務欄、暫停 ─────────
 
-        enum Sheet { None, Menu, Settings, Quests, Message }
+        enum Sheet { None, Menu, Settings, Quests, Message, World }
         Sheet sheet;
         bool paused;            // 自由行動時按空白鍵暫停
         bool loaded;            // 這一局是從存檔讀回來的（跳過創角）
@@ -167,7 +167,7 @@ namespace Jianghu
                     sb.Append(l.done ? "　<color=#9FE0C0>✓ " : l.failed ? "　<color=#F0958A>✗ " : "　<color=#EDDFC2>○ ").Append(l.text).Append("</color>\n");
                 sb.Append('\n');
             }
-            if (sb.Length == 0) sb.Append("<color=#A89C85>人在屋裡。回到山谷再查看任務。</color>");
+            if (sb.Length == 0) sb.Append("<color=#A89C85>人不在青石谷。回去之後再查看任務。</color>");
             hud.ShowSheet("任　務", sb.ToString(), new[] { "<b>關閉</b> <size=13>J</size>" }, null, OnSheetPick);
         }
 
@@ -212,6 +212,13 @@ namespace Jianghu
                 case Sheet.Quests:
                     CloseSheet();
                     break;
+                case Sheet.World:
+                {
+                    string dest = i < worldChoices.Count ? worldChoices[i] : null;
+                    CloseSheet();
+                    if (dest != null) Travel(dest, Maps.Find(dest).arrive, "趕路來到「" + Maps.Find(dest).name + "」。");
+                    break;
+                }
                 case Sheet.Message:
                     if (i == 0) OpenMenu(); else CloseSheet();
                     break;
@@ -591,7 +598,13 @@ namespace Jianghu
                 else { if (paused) SetPaused(false); OpenMenu(); }
                 return;
             }
-            if (sheet != Sheet.None) { if (Input.GetKeyDown(KeyCode.J) && sheet == Sheet.Quests) CloseSheet(); return; }
+            if (sheet != Sheet.None)
+            {
+                if (Input.GetKeyDown(KeyCode.J) && sheet == Sheet.Quests) CloseSheet();
+                if (Input.GetKeyDown(KeyCode.M) && sheet == Sheet.World) CloseSheet();
+                return;
+            }
+            if (Input.GetKeyDown(KeyCode.M) && !preparing) { OpenWorldMap(); return; }
             if (Input.GetKeyDown(KeyCode.J) && !preparing) { ToggleQuests(); return; }
             if (Input.GetKeyDown(KeyCode.I)) ToggleGear();
             if (Input.GetKeyDown(KeyCode.B)) ToggleBag();
@@ -984,8 +997,8 @@ namespace Jianghu
             sfx.Click();
             if (p.kind == PropKind.Npc) { OpenDialog(p, null); return; }
             if (!battle.Interact(u, p)) return;
-            if (p.kind == PropKind.Building) { if (p.keeper) OpenShop(p, null); else EnterPlace(p); return; }
-            if (p.kind == PropKind.Door) { ExitPlace(); return; }
+            if (p.kind == PropKind.Building) { if (p.keeper) OpenShop(p, null); else Travel(Scenario.PlaceOf(p.shop), "door", "走進「" + p.name + "」。"); return; }
+            if (p.kind == PropKind.Door) { Travel(p.to, p.entry, "來到「" + Maps.Find(p.to).name + "」。"); return; }
             StartCoroutine(Play(battle.Drain()));
             if (p.kind == PropKind.Notice)
             {
@@ -998,36 +1011,81 @@ namespace Jianghu
         // ───────── 換場景：進出室內 ─────────
 
         /// <summary>
-        /// 走進只有門面的房舍：把外面的地圖整個存起來，帶著隊伍的狀態換到室內場景。
-        /// 做法和讀檔一樣——整個畫面依一份存檔資料重新建立。
+        /// 換到另一張地圖。做法和讀檔一樣——整個畫面依一份存檔資料重新建立：
+        /// 　一、把現在這張地圖的現況收進地圖集；
+        /// 　二、建出目的地：去過的話從地圖集取出來還原，沒去過就是全新的；
+        /// 　三、把隊伍的狀態（氣血、裝備、行囊、行李、銀兩、歷練、熟練度）套過去；
+        /// 　四、entry 不是 null 就把人擺到那個入口；是 null 就留在上次離開時的位置（進出房舍用）。
+        /// 只能在自由行動時換圖。
         /// </summary>
-        void EnterPlace(Prop shop)
+        void Travel(string to, string entry, string note)
         {
-            string place = Scenario.PlaceOf(shop.shop);
-            if (place.Length == 0) return;
-            battle.Drain();
-            var party = battle.SaveParty();
-            string outer = JsonUtility.ToJson(battle.Save());
-            var inner = Scenario.Create(place);
-            inner.LoadParty(party);
-            inner.explore = true;
-            inner.Start();
-            inner.Drain();
-            for (int i = 0; i < inner.vision.seen.Length; i++) inner.vision.seen[i] = 1; // 屋裡一進門就看得到全貌
-            inner.outerJson = outer;
-            SwitchScene(inner.Save(), "走進「" + shop.name + "」。");
+            to = to ?? "";
+            if (!battle.exploring || to == battle.place || !Maps.Known(to)) { Toast(views[battle.active.id].root.position, "現在走不了"); return; }
+            SwitchScene(Journey(battle, to, entry), note);
         }
 
-        /// <summary>從室內走出門：還原外面的地圖，把隊伍現在的狀態（氣血、行囊、行李、銀兩）帶回去。</summary>
-        void ExitPlace()
+        /// <summary>算出換到 to 這張地圖之後的存檔資料（不動畫面；測試也用它）。</summary>
+        public static SaveData Journey(Battle from, string to, string entry)
         {
-            var d = JsonUtility.FromJson<SaveData>(battle.outerJson);
-            var outer = d != null ? Scenario.Create(d.place ?? "") : null;
-            if (outer == null || !outer.Restore(d)) { Toast(views[battle.active.id].root.position, "門打不開"); return; }
-            battle.Drain();
-            outer.LoadParty(battle.SaveParty());
-            SwitchScene(outer.Save(), "回到村子裡。");
+            from.Drain();
+            var party = from.SaveParty();
+            var atlas = new Dictionary<string, string>(from.atlas);
+            var here = from.Save();
+            here.mapIds = null; here.mapJsons = null;   // 地圖集只留一份，在目的地身上
+            atlas[from.place] = JsonUtility.ToJson(here);
+
+            var next = Scenario.Create(to);
+            string stored;
+            bool been = atlas.TryGetValue(to, out stored) && next.Restore(JsonUtility.FromJson<SaveData>(stored));
+            atlas.Remove(to);
+            next.LoadParty(party);
+            if (!been)
+            {
+                next.explore = true;
+                next.Start();
+                if (next.Indoors) for (int i = 0; i < next.vision.seen.Length; i++) next.vision.seen[i] = 1; // 屋裡一進門就看得到全貌
+            }
+            if (entry != null) next.PlaceParty(entry);
+            next.Drain();
+            next.atlas.Clear();
+            foreach (var kv in atlas) next.atlas[kv.Key] = kv.Value;
+            return next.Save();
         }
+
+        /// <summary>M 鍵：世界地圖。列出去過的地方，點了就趕路過去。</summary>
+        void OpenWorldMap()
+        {
+            if (sheet == Sheet.World) { CloseSheet(); return; }
+            if (gearOpen || talking || listOpen || playing || preparing) return;
+            sheet = Sheet.World;
+            hud.HideTip();
+            worldChoices.Clear();
+            var labels = new List<string>();
+            var on = new List<bool>();
+            foreach (var m in Maps.All)
+            {
+                if (!m.listed || m.id == battle.place || !battle.atlas.ContainsKey(m.id) || worldChoices.Count >= 5) continue;
+                worldChoices.Add(m.id);
+                labels.Add("<b>" + m.name + "</b>");
+                on.Add(battle.exploring);
+            }
+            labels.Add("<b>關閉</b> <size=13>M</size>");
+            on.Add(true);
+            var sb = new System.Text.StringBuilder();
+            sb.Append("<size=20><b><color=#DCB361>目前在　").Append(battle.Map.name).Append("</color></b></size>\n<color=#A89C85>").Append(battle.Map.blurb).Append("</color>\n\n");
+            foreach (var m in Maps.All)
+            {
+                if (!m.listed) continue;
+                bool been = m.id == battle.place || battle.atlas.ContainsKey(m.id);
+                sb.Append(been ? "<color=#EDDFC2>● " : "<color=#8A8274>○ ").Append(been ? m.name : "？？？").Append("</color>　<size=13><color=#A89C85>").Append(been ? m.blurb : "還沒去過").Append("</color></size>\n");
+            }
+            sb.Append("\n<color=#A89C85>").Append(worldChoices.Count == 0 ? "還沒有別的地方可以去。沿著路走到地圖邊緣的路口，就能到新的地方。"
+                : battle.exploring ? "去過的地方可以直接趕路過去。" : "打起來了，走不了。").Append("</color>");
+            hud.ShowSheet("世 界 地 圖", sb.ToString(), labels.ToArray(), on.ToArray(), OnSheetPick);
+        }
+
+        readonly List<string> worldChoices = new List<string>();
 
         void SwitchScene(SaveData d, string note)
         {

@@ -108,6 +108,8 @@ namespace Jianghu
             gear = new[] { Gears.Hatchet, Gears.Leather, Gears.Trousers }, items = new[] { Item.Salve }, skills = new Skill[0] };
         public static readonly UnitTemplate Archer = new UnitTemplate { name = "弓手", cls = "嘍囉", look = Looks.Archer, stats = new[] { 10, 14, 10, 8, 12, 8 }, hp = 11, move = 5, jump = 1, ai = AiKind.Cunning, silver = 8, xp = 25,
             gear = new[] { Gears.ShortBow, Gears.Robe, Gears.Trousers }, items = new[] { Item.Salve, Item.Caltrops }, skills = new Skill[0] };
+        public static readonly UnitTemplate Lieutenant = new UnitTemplate { name = "屠三刀", cls = "二當家", look = Looks.Warlord, stats = new[] { 17, 13, 15, 9, 11, 10 }, hp = 36, qi = 6, move = 6, jump = 2, boss = true, ai = AiKind.Fierce, silver = 40, xp = 80,
+            gear = new[] { Gears.Saber, Gears.Chain, Gears.Tassets }, items = new[] { Item.Salve, Item.Thunder }, skills = new[] { Quake } };
         public static readonly UnitTemplate Boss = new UnitTemplate { name = "厲無咎", cls = "寨主", look = Looks.Warlord, stats = new[] { 16, 12, 16, 10, 12, 14 }, hp = 45, qi = 9, move = 6, jump = 2, boss = true, ai = AiKind.Cunning, silver = 60, xp = 100,
             gear = new[] { Gears.GhostBlade, Gears.Helmet, Gears.Plate, Gears.Tassets }, items = new[] { Item.Thunder, Item.Salve, Item.QiPill }, skills = new[] { Quake } };
     }
