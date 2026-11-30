@@ -500,6 +500,7 @@ namespace Jianghu.EditorTools
                     CheckCoverPick(gc, battle.world);
                     battle.autoHeroes = true;
                     battle.maxRounds = 80;
+                    battle.playOn = battle.mercy = battle.reactions = false; // 這一場要打到分出勝負，用最原本的規則
                     Time.timeScale = 8;
                     if (battle.exploring)
                     {
@@ -542,6 +543,7 @@ namespace Jianghu.EditorTools
                     GrowthScenarios();
                     MasteryScenarios();
                     MapScenarios();
+                    CombatScenarios();
                     Battle.TrainingDefault = true;
                     // 最後讀取開場時存的檔：整個場景會重建，下兩步檢查它
                     if (!(bool)CallR(gc, "LoadGame")) { problems.Add("load: LoadGame refused the save made at the start"); Finish(); break; }
@@ -2214,6 +2216,170 @@ namespace Jianghu.EditorTools
             ExpectGr(kill && up && five, "defeating foes should give xp; levels should add hp, qi, proficiency and picks");
             ExpectGr(tough && points && feats && iron, "feats and stat points should take effect");
             ExpectGr(kept && carried && quest, "growth should survive saving, scene changes, and quests should pay xp once");
+        }
+
+        // ───────── 戰鬥第二批：倒地救治、傷勢、戰後續玩、燒傷、反應、難度 ─────────
+
+        static void ExpectC(bool cond, string what) { if (!cond) problems.Add("combat scenario: " + what); }
+
+        static void CombatScenarios()
+        {
+            // ── 倒地、撐住、救治 ──
+            var b = Scenario.Create();
+            b.mercy = true;
+            b.nerves = false;
+            b.Start();
+            Unit sword = b.units[0], brawler = b.units[1], knife = b.units[2];
+            int px = -1, py = -1, pz = -1;
+            for (int y = 0; y < b.world.D && px < 0; y++)
+                for (int x = 0; x < b.world.W; x++)
+                {
+                    int z;
+                    if (FlatPatch(b, x, y, 3, 5, out z)) { px = x; py = y; pz = z; break; }
+                }
+            if (px < 0) { problems.Add("combat scenario: no flat patch to test on"); return; }
+            var w = b.world;
+            Teleport(b, sword, w.Idx(px + 1, py + 1, pz));
+            Teleport(b, brawler, w.Idx(px + 1, py + 2, pz));
+            Teleport(b, knife, w.Idx(px, py + 4, pz));
+            int max0 = sword.maxHp, body = b.CellOf(sword);
+            Call(b, "Damage", sword, 999, false);
+            bool down = !sword.alive && sword.down && b.over == 0 && w.occ[body] < 0 && sword.wounds == 1 && sword.maxHp == max0 - Math.Max(1, max0 / 10);
+            // 撐住檢定：擲很多次，成功與失敗都會出現；滿三次失敗才會死
+            int oks = 0, fails = 0, ups = 0;
+            for (int i = 0; i < 400; i++)
+            {
+                sword.alive = false; sword.down = true; sword.downOk = sword.downFails = 0;
+                Call(b, "DeathSave", sword);
+                if (sword.alive) { ups++; w.occ[b.CellOf(sword)] = -1; }
+                else if (sword.downOk == 1) oks++;
+                else if (sword.downFails == 1) fails++;
+            }
+            sword.alive = false; sword.down = true; sword.downOk = 0; sword.downFails = 2;
+            int guard = 0;
+            while (sword.down && sword.downFails < 3 && guard++ < 200) { sword.downOk = 0; Call(b, "DeathSave", sword); if (sword.alive) { sword.alive = false; sword.down = true; w.occ[b.CellOf(sword)] = -1; } }
+            bool saves = oks > 100 && fails > 100 && ups > 0 && !sword.down && !sword.alive && sword.downFails == 3;
+            // 救治：隔壁的人用一個動作；有金創藥必定救起，沒有就擲定力
+            sword.down = true; sword.downOk = sword.downFails = 0;
+            bool beside = b.FallenBeside(brawler) == sword && b.FallenBeside(knife) == null && b.WhyNotRescue(knife, sword) != null;
+            brawler.actionLeft = false;
+            bool needAction = b.WhyNotRescue(brawler, sword) != null && !b.Rescue(brawler, sword);
+            brawler.actionLeft = true;
+            int salves = b.BagCount(brawler, Item.Salve);
+            bool rescued = salves > 0 && b.Rescue(brawler, sword) && sword.alive && !sword.down && sword.hp >= 2 && b.BagCount(brawler, Item.Salve) == salves - 1
+                && w.occ[b.CellOf(sword)] == sword.id && !brawler.actionLeft;
+            // 沒有藥：反覆試，有時成有時不成
+            brawler.bag.Clear();
+            int woke = 0, tried = 0;
+            for (int i = 0; i < 80; i++)
+            {
+                w.occ[b.CellOf(sword)] = -1; sword.alive = false; sword.down = true;
+                brawler.actionLeft = true;
+                if (b.Rescue(brawler, sword)) { tried++; if (sword.alive && sword.hp == 1) woke++; }
+            }
+            bool byHand = tried == 80 && woke > 20 && woke < 80;
+            // 三人全倒才是敗
+            foreach (var h in new[] { sword, brawler, knife }) { if (!h.alive) { h.alive = true; h.down = false; w.occ[b.CellOf(h)] = (short)h.id; } h.hp = h.maxHp; }
+            Call(b, "Damage", sword, 999, false);
+            Call(b, "Damage", brawler, 999, false);
+            bool notYet = b.over == 0;
+            Call(b, "Damage", knife, 999, false);
+            bool wiped = b.over == -1 && knife.down;
+            // 摔死的不走倒地
+            var f = Scenario.Create();
+            f.mercy = true;
+            f.Start();
+            Call(f, "FallDamage", f.units[0], Battle.LethalFall + 2);
+            bool noMercyForFalls = !f.units[0].alive && !f.units[0].down;
+            // 傷勢：食樓的郎中治得好
+            var inn = Scenario.Create("inn");
+            inn.explore = true;
+            inn.Start();
+            Unit patient = inn.units[0];
+            Prop host = FirstProp(inn, PropKind.Building);
+            int full = patient.maxHp;
+            Call(inn, "AddWound", patient, "測試");
+            Call(inn, "AddWound", patient, "測試");
+            Teleport(inn, patient, Orth(inn, host.cell));
+            inn.silver = 100;
+            bool treated = patient.wounds == 2 && patient.maxHp < full && inn.Offers(patient, host).Count == 2 && inn.Trade(patient, host, 1) != null
+                && patient.wounds == 0 && patient.maxHp == full && inn.silver == 80 && inn.Trade(patient, host, 1) == null;
+
+            // ── 戰後續玩 ──
+            var p = Scenario.Create();
+            p.playOn = true; p.mercy = true; p.nerves = false;
+            p.Start();
+            Call(p, "Damage", p.units[1], 999, false);        // 先倒一個自己人
+            bool oneDown = p.units[1].down;
+            foreach (var u in p.units) if (u.team == 1 && u.alive) Call(p, "Damage", u, 9999, false);
+            bool over1 = false;
+            foreach (var e in p.Drain()) if (e.type == EvType.GameOver && e.flag && e.n == 1) over1 = true;
+            bool plays = oneDown && p.over == 0 && p.cleared && p.exploring && over1 && p.units[1].alive && !p.units[1].down && p.units[1].hp == 1;
+            var d = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(p.Save()));
+            var p2 = Scenario.Create();
+            bool keptClear = p2.Restore(d) && p2.cleared && p2.units[1].wounds == 1;
+            // 預設（測試用的舊規則）：打完就是勝利
+            var o = Scenario.Create();
+            o.nerves = false;
+            o.Start();
+            foreach (var u in o.units) if (u.team == 1 && u.alive) Call(o, "Damage", u, 9999, false);
+            bool oldRule = o.over == 1 && !o.cleared;
+
+            // ── 燒傷：沒躲開火油桶的人之後兩回合各受 1d4；用水沖掉 ──
+            var s = Scenario.Create();
+            s.Start();
+            Unit burned = s.units[0];
+            burned.burn = 2; burned.hp = burned.maxHp;
+            Call(s, "TickWounds", burned);
+            bool burns = burned.burn == 1 && burned.hp < burned.maxHp && s.StatusText(burned).Contains("燒傷") && StatusInfo.Note("燒傷").Length > 0;
+
+            // ── 反應：招架與接暗器 ──
+            var r = Scenario.Create();
+            r.nerves = false;
+            r.Start();
+            Unit hero = r.units[0], foe = r.units[3];
+            hero.hp = hero.maxHp = 100000; foe.hp = foe.maxHp = 100000;
+            Teleport(r, foe, Orth(r, r.CellOf(hero)));
+            r.Forget(hero); r.Observe();
+            hero.knownCell = r.CellOf(hero); foe.knownCell = r.CellOf(foe);
+            int hitsOff = 0, hitsOn = 0, parries = 0;
+            for (int i = 0; i < 300; i++) { hero.reactionLeft = true; int h0 = hero.hp; Call(r, "Attack", foe, foe.skills[0], hero); if (hero.hp < h0) hitsOff++; }
+            r.reactions = true;
+            for (int i = 0; i < 300; i++)
+            {
+                hero.reactionLeft = true; int h0 = hero.hp;
+                Call(r, "Attack", foe, foe.skills[0], hero);
+                if (hero.hp < h0) hitsOn++;
+                if (!hero.reactionLeft) parries++;
+            }
+            hero.reactionLeft = false;
+            int h1 = hero.hp, got = 0;
+            for (int i = 0; i < 100; i++) { int h0 = hero.hp; Call(r, "Attack", foe, foe.skills[0], hero); if (hero.hp < h0) got++; }
+            bool parry = parries > 5 && hitsOn < hitsOff && got > 20; // 有招架時挨得少；反應用掉就擋不了
+            r.Drain();
+
+            // ── 難度：敵人的氣血與命中 ──
+            int normalHp = Scenario.Create().units[3].maxHp;
+            Battle.Difficulty = 2;
+            var hard = Scenario.Create();
+            int hardHp = hard.units[3].maxHp, hardAtk = hard.AtkBonus(hard.units[3], hard.units[3].skills[0]), heroHp = hard.units[0].maxHp;
+            Battle.Difficulty = 0;
+            var easy = Scenario.Create();
+            int easyHp = easy.units[3].maxHp, easyAtk = easy.AtkBonus(easy.units[3], easy.units[3].skills[0]);
+            Battle.Difficulty = 1;
+            bool levels = hardHp > normalHp && easyHp < normalHp && hardAtk == easyAtk + 2 && heroHp == Scenario.Create().units[0].maxHp;
+
+            Note("Combat scenario: a hero at 0 hp goes down with a wound " + down + ", death saves succeed " + oks + " / fail " + fails + " / stand up " + ups + " of 400 and three failures kill " + saves
+                + "; rescue needs to be adjacent " + beside + " and an action " + needAction + ", a salve always works " + rescued + ", by hand it worked " + woke + " of " + tried + " " + byHand
+                + "; the game is lost only when all three are down " + (notYet && wiped) + ", a deadly fall kills outright " + noMercyForFalls + ", the inn's physician heals wounds " + treated
+                + "; play-on after clearing the camp (fallen raised, cleared flag, saved) " + (plays && keptClear) + ", old rule still ends in victory " + oldRule
+                + "; burning " + burns + "; parry (" + hitsOff + " hits without, " + hitsOn + " with, " + parries + " parried) " + parry
+                + "; difficulty changes foe hp " + easyHp + "/" + normalHp + "/" + hardHp + " and hit " + levels);
+            ExpectC(down && saves, "a hero at 0 hp should go down, roll death saves, and die only after three failures");
+            ExpectC(beside && needAction && rescued && byHand, "an adjacent ally should rescue the fallen with an action (salve certain, bare hands by check)");
+            ExpectC(notYet && wiped && noMercyForFalls && treated, "defeat needs all three down; deadly falls kill; the inn heals wounds");
+            ExpectC(plays && keptClear && oldRule, "with play-on the cleared camp returns to free roam; without it the old victory stands");
+            ExpectC(burns && parry && levels, "burning, parrying and difficulty should take effect");
         }
 
         // ───────── 多張地圖：地圖集、出入口、後寨 ─────────

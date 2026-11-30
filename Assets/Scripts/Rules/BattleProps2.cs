@@ -279,6 +279,7 @@ namespace Jianghu
                 bool saved = sv >= 13;
                 if (saved) dmg = Math.Max(1, dmg / 2);
                 Log("　" + N(t) + " 身法豁免 " + sv + " 對 13" + (saved ? "，撲開大半，" : "，被烈焰吞沒，") + "受 <b>" + dmg + "</b> 傷");
+                if (!saved) { t.burn = 2; Emit(new Ev { type = EvType.Buff, a = t, text = "燒傷" }); } // 沒躲開：身上著火，之後兩回合各 1d4
                 Damage(t, dmg, false);
             }
 

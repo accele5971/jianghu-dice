@@ -36,6 +36,8 @@ namespace Jianghu
             return null;
         }
 
+        bool AnyDown() { foreach (var u in units) if (u.down) return true; return false; }
+
         public List<Quest> Quests()
         {
             if (Away) return new List<Quest>(); // 任務看的是青石谷裡的情況，人在別處時先不算
@@ -68,7 +70,7 @@ namespace Jianghu
                 .Add("在被發現之前出手，讓一名敵人措手不及", ambushed > 0, !exploring && started && ambushed == 0 && alerts > 0));
 
             list.Add(new Quest { kind = "挑戰", title = "全身而退", desc = "三位俠客一個都不能少。" }
-                .Add("戰鬥結束時三人都還站著（目前 " + standing + " / " + heroes + "）", over == 1 && standing == heroes, standing < heroes));
+                .Add("戰鬥結束時三人都還站著（目前 " + standing + " / " + heroes + "）", (over == 1 || cleared) && standing == heroes, standing < heroes && !AnyDown()));
             return list;
         }
     }

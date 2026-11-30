@@ -116,6 +116,7 @@ namespace Jianghu
                     p.open = true;
                     Log(N(u) + " 提起「" + p.name + "」兜頭澆下" + (u.blind > 0 ? "，沖掉了眼裡的石灰。" : "，精神一振。"));
                     u.blind = 0;
+                    u.burn = 0;
                     Emit(new Ev { type = EvType.Prop, prop = p, a = u, text = "沖洗" });
                     if (u.team == 0) UpdateVision();
                     Observe();
@@ -226,6 +227,7 @@ namespace Jianghu
                     break;
                 case ShopKind.Inn:
                     list.Add(Sell(0, "吃碗湯麵", "氣血回滿，解除中毒", 6, u.hp >= u.maxHp && u.poison <= 0 ? "氣血已滿" : null));
+                    list.Add(Sell(1, "請郎中療傷", "治好所有傷勢", 20, u.wounds <= 0 ? "身上沒有傷勢" : null));
                     break;
                 case ShopKind.Weaver:
                     list.Add(Sell(0, "縫補加襯", "防禦 +1", 12, u.mend > 0 ? "已經加過襯裡了" : null));
@@ -279,6 +281,12 @@ namespace Jianghu
                         u.hp = u.maxHp; u.poison = 0;
                         Emit(new Ev { type = EvType.Heal, a = u, n = amt, hp = u.hp });
                         reply = "連湯帶麵吃了個乾淨，渾身是勁。（氣血回滿）";
+                    }
+                    else if (id == 1)
+                    {
+                        int n = u.wounds;
+                        TreatWounds(u);
+                        reply = "跑堂的喊來常在店裡坐診的老郎中，正骨敷藥忙了一陣。（治好 " + n + " 處傷勢，氣血上限恢復）";
                     }
 
                     break;

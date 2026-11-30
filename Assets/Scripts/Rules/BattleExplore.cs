@@ -86,6 +86,7 @@ namespace Jianghu
             ExpireSmoke();
             foreach (var h in units)
             {
+                if (h.team == 0 && h.down) DeathSave(h); // 自由行動時倒下（毒發、踩陷阱）：一樣每輪擲撐住
                 if (!h.alive || h.team != 0) continue;
                 h.guard = false; h.light = false;
                 if (h.fright > 0) h.fright--;
@@ -120,6 +121,7 @@ namespace Jianghu
             round = 0;
             if (active == null || active.team != 0 || !active.alive)
                 foreach (var h in units) if (h.team == 0 && h.alive) { active = h; break; }
+            RaiseFallen(); // 還倒著的人被扶起來
             foreach (var h in units) if (h.team == 0 && h.alive) Refill(h);
             Log("<color=#9FE0C0>四下再無敵蹤，可以自由行動了。</color>");
             Emit(new Ev { type = EvType.TurnStart, a = active, n = 0 });

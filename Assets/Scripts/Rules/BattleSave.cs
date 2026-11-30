@@ -12,7 +12,8 @@ namespace Jianghu
     {
         public int hp, qi, x, y, z, fx, fy, init, moveLeft, homeCell, homeFx, homeFy, scan, knownCell, knownAt, stealth;
         public int fright, blind, poison, bleed, tangle, defied, baseOutfit, bless, hone, mend, silver, fleeTurns;
-        public int maxHp, maxQi, level, feats, picks, statPoints, talents;
+        public int maxHp, maxQi, level, feats, picks, statPoints, talents, burn, downOk, downFails, wounds, woundLoss;
+        public bool down;
         public int[] stats;
         public string[] masteryKeys;
         public int[] masteryPts;
@@ -44,7 +45,7 @@ namespace Jianghu
     [Serializable]
     public sealed class SaveData
     {
-        public const int Current = 8; // 出場人物或物件的初始配置一改，就要加一
+        public const int Current = 9; // 出場人物或物件的初始配置一改，就要加一
         public int version = Current;
         public string savedAt = "";
         public string place = "";
@@ -57,7 +58,7 @@ namespace Jianghu
         public byte[] seen;
         public int turn, round, clock, over, active, alerts, foesAtStart, exploreClock, cloudSeq, silver, xp, level;
         public string[] questPaid;
-        public bool originsApplied;
+        public bool originsApplied, cleared;
         public bool exploring, started, moraleHalf, moraleBoss;
     }
 
@@ -80,7 +81,7 @@ namespace Jianghu
             var d = new SaveData
             {
                 turn = turn, round = round, clock = clock, over = over, active = active != null ? active.id : -1, alerts = alerts,
-                foesAtStart = foesAtStart, exploreClock = exploreClock, cloudSeq = cloudSeq, silver = silver, xp = xp, level = level, questPaid = questPaid.ToArray(), originsApplied = originsApplied,
+                foesAtStart = foesAtStart, exploreClock = exploreClock, cloudSeq = cloudSeq, silver = silver, xp = xp, level = level, questPaid = questPaid.ToArray(), originsApplied = originsApplied, cleared = cleared,
                 exploring = exploring, started = started, moraleHalf = moraleHalf, moraleBoss = moraleBoss,
                 seen = (byte[])vision.seen.Clone(), place = place,
             };
@@ -102,6 +103,7 @@ namespace Jianghu
                     hone = u.hone, mend = u.mend, silver = u.silver, fleeTurns = u.fleeTurns, shaken = u.shaken, fleeing = u.fleeing,
                     maxHp = u.maxHp, maxQi = u.maxQi, level = u.level, feats = (int)u.feats, picks = u.picks, statPoints = u.statPoints, talents = (int)u.talents,
                     stats = (int[])u.stats.Clone(), origin = u.origin != null ? u.origin.name : "", custom = u.custom,
+                    burn = u.burn, down = u.down, downOk = u.downOk, downFails = u.downFails, wounds = u.wounds, woundLoss = u.woundLoss,
                     look = u.look != null ? u.look.Clone() : new Look(),
                 };
                 s.masteryKeys = new string[u.mastery.Count];
@@ -221,7 +223,7 @@ namespace Jianghu
             turn = d.turn; round = d.round; clock = d.clock; over = d.over; alerts = d.alerts;
             foesAtStart = d.foesAtStart; exploreClock = d.exploreClock; cloudSeq = d.cloudSeq;
             exploring = d.exploring; started = d.started; moraleHalf = d.moraleHalf; moraleBoss = d.moraleBoss; silver = d.silver;
-            xp = d.xp; level = Math.Max(1, d.level); originsApplied = d.originsApplied;
+            xp = d.xp; level = Math.Max(1, d.level); originsApplied = d.originsApplied; cleared = d.cleared;
             questPaid.Clear();
             if (d.questPaid != null) questPaid.AddRange(d.questPaid);
             active = d.active >= 0 && d.active < units.Count ? units[d.active] : null;
@@ -292,6 +294,7 @@ namespace Jianghu
             if (s.stats != null && s.stats.Length == u.stats.Length) u.stats = (int[])s.stats.Clone();
             if (s.maxHp > 0) u.maxHp = s.maxHp;
             u.maxQi = s.maxQi;
+            u.burn = s.burn; u.down = s.down; u.downOk = s.downOk; u.downFails = s.downFails; u.wounds = s.wounds; u.woundLoss = s.woundLoss;
             if (s.masteryKeys != null && s.masteryPts != null && s.masteryKeys.Length == s.masteryPts.Length && (s.masteryKeys.Length > 0 || u.team != 0))
             {
                 u.mastery.Clear();

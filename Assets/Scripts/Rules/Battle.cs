@@ -11,6 +11,8 @@ namespace Jianghu
                          Throw,   // a 把東西擲向 cell（text 是道具名）
                          Blast,   // 爆炸：cell 是中心，n 是半徑
                          Combat,  // 自由行動結束，擲先攻進入回合制
+                         Down,    // b 重傷倒地（還沒死，可以救）
+                         Rise,    // b 被救起或自己站起來：hp 是站起來時的氣血
                          Smoke }  // 濃煙出現或散去：n 是編號，path 是籠罩的格子，flag 為 true 表示出現
 
     /// <summary>規則層輸出給畫面層播放的事件。</summary>
@@ -91,6 +93,7 @@ namespace Jianghu
                 homeCell = cell, sneak = t.sneak, talents = t.talents, boss = t.boss, ai = t.ai, silver = t.silver, xpValue = t.xp, bornTalents = t.talents,
             };
             u.homeFx = u.fx; u.homeFy = u.fy;
+            if (team == 1 && Difficulty != 1) u.maxHp = u.hp = Math.Max(1, t.hp * (Difficulty == 0 ? 8 : 13) / 10); // 難度：敵人的氣血
             if (u.look != null) u.baseOutfit = u.look.outfit;
             if (t.gear != null)
                 foreach (var g in t.gear)
@@ -165,7 +168,7 @@ namespace Jianghu
                     if (maxRounds > 0 && round > maxRounds) { over = -2; return; }
                 }
                 var u = order[turn];
-                if (!u.alive) continue;
+                if (!u.alive) { if (u.down) DeathSave(u); continue; } // 倒地的人輪到時擲一次撐住
 
                 // 遠處沒事的人：照常過一輪（狀態遞減、資源回復），但不佔畫面時間，也不必決策
                 if (Dormant(u))
@@ -511,6 +514,7 @@ namespace Jianghu
         /// <summary>這個人落下幾層以內不會受傷（輕功 + 2）。走路、縱躍本來就只會落這麼多。</summary>
         public static int SafeFall(Unit u) { return u.Jump + 2; }
 
+        bool falling;  // 正在結算摔傷
         bool oaNow;    // 正在結算借機攻擊
         bool plunging; // 正在往下跳（畫面用拋物線落下，而不是貼著壁面爬）
 
@@ -571,7 +575,9 @@ namespace Jianghu
             if (t.Has(Feat.IronBones)) dmg = Math.Max(1, dmg / 2);
             Log("　" + N(t) + " 落地：身法豁免 " + sv + " 對 13" + (saved ? "，順勢一滾卸去大半力道，" : "，摔得不輕，") + "受 <b>" + dmg + "</b> 傷");
             Emit(new Ev { type = EvType.Buff, a = t, text = "摔傷" });
+            falling = true;
             Damage(t, dmg, false);
+            falling = false;
         }
 
         // 太高了：直接摔死。回傳是否已經處理
@@ -580,7 +586,9 @@ namespace Jianghu
             if (drop < LethalFall + (t.Has(Feat.IronBones) ? 2 : 0) || !t.alive) return false;
             Log("<color=#D9534F>　" + N(t) + " 從 " + drop + " 層高處墜下，粉身碎骨。</color>");
             Emit(new Ev { type = EvType.Buff, a = t, text = "墜亡" });
+            killing = true;
             Damage(t, t.hp, false);
+            killing = false;
             return true;
         }
 
@@ -719,7 +727,7 @@ namespace Jianghu
 
         // ───────── 判定 ─────────
 
-        public int AtkBonus(Unit u, Skill sk) { return u.Mod(sk.ability) + u.Prof + u.wp.hit - (u.RawWeapon ? Mastery.RawPenalty : 0) - (u.RawArmor ? 1 : 0) + (oaNow && (u.wp.knack & Knack.OaKeen) != 0 ? 2 : 0) - (Mismatch(u, sk) ? 2 : 0) + (u.bless > 0 ? 2 : 0); }
+        public int AtkBonus(Unit u, Skill sk) { return (u.team == 1 ? Difficulty - 1 : 0) + u.Mod(sk.ability) + u.Prof + u.wp.hit - (u.RawWeapon ? Mastery.RawPenalty : 0) - (u.RawArmor ? 1 : 0) + (oaNow && (u.wp.knack & Knack.OaKeen) != 0 ? 2 : 0) - (Mismatch(u, sk) ? 2 : 0) + (u.bless > 0 ? 2 : 0); }
 
         /// <summary>這一招與手上的兵器不合（空手視為拳腳）。寬鬆的招式仍可使用，但命中與傷害各 −2。</summary>
         public bool Mismatch(Unit u, Skill sk) { return sk.needs != WeaponClass.None && sk.needs != u.WeaponClass; }
@@ -978,6 +986,8 @@ namespace Jianghu
             int bonus = AtkBonus(u, sk), ac = t.Ac + cover;
             // 擲出 20 必中；會心門檻依兵器種類而定（劍 19、短兵 18），但要先打中才算
             bool hit = v == 20 || (v != 1 && v + bonus >= ac), crit = hit && v >= sk.critMin;
+            bool parried = hit && React(u, sk, t, v + bonus, ac, v, unaware); // 招架、接暗器
+            if (parried) { hit = false; crit = false; }
             Emit(new Ev { type = EvType.Attack, a = u, b = t, skill = sk, n = v, flag = crit,
                           text = "d20  " + v + (bonus >= 0 ? " + " : " - ") + Math.Abs(bonus) + " = " + (v + bonus) });
 
@@ -1105,7 +1115,14 @@ namespace Jianghu
         // 回合開始時的流血與毒發。回傳這個人是否還能行動
         bool TickWounds(Unit u)
         {
-            if (u.bleed > 0)
+            if (u.burn > 0)
+            {
+                u.burn--;
+                int fire = Dice.Die(4);
+                Log(N(u) + " 身上的火還在燒，受 <b>" + fire + "</b> 傷。");
+                Damage(u, fire, false);
+            }
+            if (u.alive && over == 0 && u.bleed > 0)
             {
                 u.bleed--;
                 int dmg = Dice.Die(4);
@@ -1140,6 +1157,8 @@ namespace Jianghu
             if (u.bleed > 0) s += "流血 ";
             if (u.bless > 0) s += "祈福 ";
             if (u.fleeing) s += "逃跑 ";
+            if (u.burn > 0) s += "燒傷 ";
+            if (u.wounds > 0) s += "傷勢 ";
             return s.TrimEnd();
         }
 
@@ -1182,7 +1201,14 @@ namespace Jianghu
         {
             t.hp = Math.Max(0, t.hp - n);
             Emit(new Ev { type = EvType.Damage, b = t, n = n, hp = t.hp, flag = crit });
-            if (t.hp > 0) { Nerve(t, n); return; }
+            if (t.hp > 0)
+            {
+                // 一次摔掉超過一半氣血：留下傷勢
+                if (mercy && falling && t.team == 0 && n * 2 > t.maxHp) AddWound(t, "摔得太重");
+                Nerve(t, n);
+                return;
+            }
+            if (mercy && t.team == 0 && !killing) { GoDown(t); return; }
 
             t.alive = false;
             world.occ[CellOf(t)] = -1;
@@ -1210,9 +1236,21 @@ namespace Jianghu
                 if (!foes && !exploring && round > 0) ResumeExplore();
                 return;
             }
+            if (!foes && heroes && playOn)
+            {
+                // 戰後續玩：黑風寨已破，不結束遊戲。n = 1 表示「只是打完了」，畫面顯示戰後小結
+                if (!cleared)
+                {
+                    cleared = true;
+                    Log("<color=#FFE08A>黑風寨群匪已經一個不剩。</color>");
+                    if (!exploring && round > 0) ResumeExplore(); else RaiseFallen();
+                    Emit(new Ev { type = EvType.GameOver, flag = true, n = 1 });
+                }
+                return;
+            }
             if (!foes || !heroes)
             {
-                over = foes ? -1 : 1;
+                over = !heroes ? -1 : 1; // 我方全倒就是敗（就算敵人也沒了）
                 Emit(new Ev { type = EvType.GameOver, flag = over == 1 });
             }
         }

@@ -121,6 +121,7 @@ namespace Jianghu
         static SaveData pendingLoad;
         static string pendingNote;   // 換場景後要在戰報說的一句話
         const string VolumeKey = "jianghu.volume";
+        const string DifficultyKey = "jianghu.difficulty";
         readonly HashSet<string> questSeen = new HashSet<string>();
 
         /// <summary>存檔的位置（自動試玩用另一個檔名，才不會蓋掉玩家的存檔）。</summary>
@@ -147,7 +148,8 @@ namespace Jianghu
             sheet = Sheet.Settings;
             int vol = Mathf.RoundToInt(AudioListener.volume * 100);
             hud.ShowSheet("設　定", "<color=#A89C85>點選項目切換。畫質愈高愈吃效能；沒有顯示卡的電腦建議用省電。</color>",
-                new[] { "<b>畫質</b>　" + QualityNames[quality], "<b>音量</b>　" + vol + "%", "<b>遮蔽物</b>　" + CoverModeNames[coverMode].Split('（')[0], "<b>返回</b>" },
+                new[] { "<b>畫質</b>　" + QualityNames[quality], "<b>音量</b>　" + vol + "%", "<b>遮蔽物</b>　" + CoverModeNames[coverMode].Split('（')[0],
+                        "<b>難度</b>　" + Battle.DifficultyNames[Battle.Difficulty] + " <size=13>命中立刻生效，氣血從下一張地圖起</size>", "<b>返回</b>" },
                 null, OnSheetPick);
         }
 
@@ -207,6 +209,12 @@ namespace Jianghu
                         OpenSettings();
                     }
                     else if (i == 2) { SetCoverMode((coverMode + 1) % 3); OpenSettings(); }
+                    else if (i == 3)
+                    {
+                        Battle.Difficulty = (Battle.Difficulty + 1) % 3;
+                        PlayerPrefs.SetInt(DifficultyKey, Battle.Difficulty);
+                        OpenSettings();
+                    }
                     else OpenMenu();
                     break;
                 case Sheet.Quests:
@@ -355,8 +363,11 @@ namespace Jianghu
             quality = PlayerPrefs.GetInt(QualityKey, software ? 0 : 2);
             ApplyQuality(false);
 
+            Battle.Difficulty = Application.isBatchMode ? 1 : Mathf.Clamp(PlayerPrefs.GetInt(DifficultyKey, 1), 0, 2);
             battle = Scenario.Create(pendingLoad != null ? pendingLoad.place ?? "" : "");
             if (pendingLoad != null) { loaded = battle.Restore(pendingLoad); pendingLoad = null; }
+            // 實際遊玩的規則：打完繼續玩、我方歸零先倒地、可以招架與接暗器（純規則的測試預設都關著）
+            battle.playOn = battle.mercy = battle.reactions = true;
             world = battle.world;
             AudioListener.volume = PlayerPrefs.GetFloat(VolumeKey, 1f);
 
@@ -1100,6 +1111,17 @@ namespace Jianghu
         void InteractNearest()
         {
             var u = battle.active;
+            // 身邊有倒地的隊友：先救人
+            var fallen = battle.FallenBeside(u);
+            if (fallen != null)
+            {
+                string why = battle.WhyNotRescue(u, fallen);
+                if (why != null) { Toast(views[u.id].root.position, why); return; }
+                sfx.Click();
+                battle.Rescue(u, fallen);
+                StartCoroutine(Play(battle.Drain()));
+                return;
+            }
             foreach (var p in battle.props)
             {
                 if (p.kind == PropKind.Grass || PropAt(p.cell) != p || battle.WhyNot(u, p) != null) continue;
@@ -2028,6 +2050,49 @@ namespace Jianghu
                         break;
                     }
 
+                    case EvType.Down:
+                    {
+                        // 重傷倒地：仰倒在原地，不消失；等人來救
+                        var v = views[e.b.id];
+                        v.dead = true;
+                        if (activeRing.parent == v.root)
+                        {
+                            activeRing.SetParent(transform, false);
+                            activeRing.gameObject.SetActive(false);
+                        }
+                        hud.RemoveBar(e.b);
+                        sfx.Fall();
+                        var rot0 = v.root.rotation;
+                        for (float t = 0; t < 1; t += Time.deltaTime / 0.28f)
+                        {
+                            v.root.rotation = rot0 * Quaternion.Euler(-88 * t * t, 0, 0);
+                            yield return null;
+                        }
+                        Float(v, "重傷倒地", new Color(0.95f, 0.4f, 0.35f), 28, 0.6f);
+                        UpdateFog();
+                        break;
+                    }
+
+                    case EvType.Rise:
+                    {
+                        // 被救起：回到站姿，血條接回來
+                        var v = views[e.b.id];
+                        v.dead = false;
+                        v.root.gameObject.SetActive(true);
+                        v.root.localScale = Vector3.one;
+                        v.root.position = Vis.Cell(world, battle.CellOf(e.b));
+                        v.root.rotation = Quaternion.LookRotation(new Vector3(e.b.fx, 0, e.b.fy == 0 && e.b.fx == 0 ? 1 : e.b.fy));
+                        v.PoseIdle();
+                        hud.AddBar(e.b);
+                        hud.SetBar(e.b, e.hp);
+                        hud.SetQi(e.b, e.b.qi);
+                        sfx.Heal();
+                        Float(v, "站起來了", new Color(0.62f, 0.88f, 0.75f), 26);
+                        UpdateFog();
+                        yield return new WaitForSeconds(0.3f);
+                        break;
+                    }
+
                     case EvType.Face:
                         views[e.a.id].FaceTo(Vis.Cell(world, e.cell));
                         UpdateFog();
@@ -2164,7 +2229,18 @@ namespace Jianghu
                     case EvType.GameOver:
                         yield return new WaitForSeconds(0.5f);
                         if (e.flag) sfx.Heal(); else sfx.Fall();
-                        hud.ShowOver(e.flag, battle.round);
+                        if (e.n == 1)
+                        {
+                            // 戰後續玩：不結束，只給一段小結
+                            StartCoroutine(hud.Banner("黑風寨已破", new Color(1f, 0.88f, 0.5f)));
+                            int up = 0, hurt = 0;
+                            foreach (var h in heroes) { if (h.alive) up++; hurt += h.wounds; }
+                            ShowMessage("戰　後", "<size=20><b><color=#DCB361>黑風寨群匪已經一個不剩。</color></b></size>\n\n"
+                                + "還站著的　" + up + " / " + heroes.Count + "\n全隊等級　第 " + battle.level + " 級（歷練 " + battle.xp + "）\n身上的傷勢　" + hurt + " 處"
+                                + (hurt > 0 ? "　<color=#A89C85>到食樓請郎中可以治好</color>" : "") + "\n銀兩　" + battle.silver + " 兩\n\n"
+                                + "<color=#A89C85>可以繼續自由行動：搜刮戰場、回村子補給，或沿東邊的山道去後寨。</color>");
+                        }
+                        else hud.ShowOver(e.flag, battle.round);
                         break;
                 }
             }

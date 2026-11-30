@@ -134,6 +134,10 @@ namespace Jianghu
         public int bless;   // 祈福：命中 +2
         public bool ran;    // 自由行動時上一次移動是用跑的：潛行 −5
         public bool venom;  // 兵器上抹了毒：下一次命中使對方中毒
+        public int burn;    // 燒傷：每回合開始受 1d4
+        public bool down;   // 重傷倒地：還沒死，可以救（此時 alive 為 false）
+        public int downOk, downFails; // 撐住檢定的成功與失敗次數
+        public int wounds, woundLoss; // 傷勢的處數，以及因此扣掉的氣血上限（治好時加回來）
         public int hone;    // 兵器磨利過：傷害 +hone（鐵匠鋪）
         public int mend;    // 衣甲縫補加襯：防禦 +mend（繡坊）
 
