@@ -102,6 +102,7 @@ namespace Jianghu
                     // 開場的樣子就照身上的裝備：手上的兵器、頭盔、鎧甲
                     if (g.slot == Slot.MainHand || g.slot == Slot.Head || (g.slot == Slot.Upper && g.outfit >= 0)) ApplyLook(u, g.slot, g);
                 }
+            if (team == 0) Mastery.Init(u);
             u.RefreshGear();
             if (t.items != null) foreach (var it in t.items) Give(u, it);
             units.Add(u);
@@ -189,6 +190,7 @@ namespace Jianghu
                 u.light = false;
                 u.reactionLeft = true;
                 u.freeLeft = true;
+                u.surged = false;
                 if (u.fright > 0) u.fright--;
                 if (u.blind > 0) u.blind--;
                 if (u.tangle > 0) u.tangle--;
@@ -511,6 +513,7 @@ namespace Jianghu
         /// <summary>這個人落下幾層以內不會受傷（輕功 + 2）。走路、縱躍本來就只會落這麼多。</summary>
         public static int SafeFall(Unit u) { return u.Jump + 2; }
 
+        bool oaNow;    // 正在結算借機攻擊
         bool plunging; // 正在往下跳（畫面用拋物線落下，而不是貼著壁面爬）
 
         /// <summary>
@@ -609,7 +612,9 @@ namespace Jianghu
                     f.reactionLeft = false;
                     Log(N(f) + " 趁 " + N(u) + " 抽身之際出手！");
                     Emit(new Ev { type = EvType.Buff, a = f, text = "借機攻擊" });
+                    oaNow = true;
                     Attack(f, OaSkill(f), u);
+                    oaNow = false;
                     world.occ[path[i]] = (short)held;
                     if (!u.alive || over != 0)
                     {
@@ -716,7 +721,7 @@ namespace Jianghu
 
         // ───────── 判定 ─────────
 
-        public int AtkBonus(Unit u, Skill sk) { return u.Mod(sk.ability) + u.Prof - (Mismatch(u, sk) ? 2 : 0) + (u.bless > 0 ? 2 : 0); }
+        public int AtkBonus(Unit u, Skill sk) { return u.Mod(sk.ability) + u.Prof + u.wp.hit - (u.RawWeapon ? Mastery.RawPenalty : 0) - (u.RawArmor ? 1 : 0) + (oaNow && (u.wp.knack & Knack.OaKeen) != 0 ? 2 : 0) - (Mismatch(u, sk) ? 2 : 0) + (u.bless > 0 ? 2 : 0); }
 
         /// <summary>這一招與手上的兵器不合（空手視為拳腳）。寬鬆的招式仍可使用，但命中與傷害各 −2。</summary>
         public bool Mismatch(Unit u, Skill sk) { return sk.needs != WeaponClass.None && sk.needs != u.WeaponClass; }
@@ -942,6 +947,13 @@ namespace Jianghu
         int Attack(Unit u, Skill sk, Unit t)
         {
             int mode = AdvMode(u, sk, u.x, u.y, u.z, t);
+            // 挨打的人練護甲：身上穿的那一類，有盾也練盾
+            {
+                var worn = t.gear[(int)Slot.Upper]; var held = t.gear[(int)Slot.OffHand];
+                if (worn != null && worn.armorClass != ArmorClass.None) Train(t, Mastery.Key(worn.armorClass), 1);
+                if (held != null && !held.IsWeapon && held.armorClass != ArmorClass.None) Train(t, Mastery.Shield, 1);
+            }
+            bool unaware = Unseen(u, t); // 出手前對方還不知道人在哪
             SetFacing(u, t.x - u.x, t.y - u.y);
             if (u.team == 0) UpdateVision();
             // 乾坤扇的撥擋：每輪一次，看得見來勢的遠程攻擊改為劣勢
@@ -964,6 +976,7 @@ namespace Jianghu
             int r1, r2;
             int v = Dice.D20(mode, out r1, out r2);
             int cover = CoverBonus(sk, u.x, u.y, u.z, t.x, t.y, t.z);
+            if ((u.wp.knack & Knack.CoverPierce) != 0) cover = Math.Max(0, cover - 2);
             int bonus = AtkBonus(u, sk), ac = t.Ac + cover;
             // 擲出 20 必中；會心門檻依兵器種類而定（劍 19、短兵 18），但要先打中才算
             bool hit = v == 20 || (v != 1 && v + bonus >= ac), crit = hit && v >= sk.critMin;
@@ -981,9 +994,15 @@ namespace Jianghu
             }
             int rolled = RollDamage(sk, sk.dmg.n) + sk.dmg.plus;
             if (crit) rolled += RollDamage(sk, sk.dmg.n * (sk.critDice - 1)); // 會心：傷害骰加倍（鈍器三倍）
-            int dmg = Math.Max(1, rolled + u.Mod(sk.ability) - (Mismatch(u, sk) ? 2 : 0) + (sk.basic ? u.hone : 0));
+            int dmg = Math.Max(1, rolled + u.Mod(sk.ability) - (Mismatch(u, sk) ? 2 : 0) + (sk.basic ? u.hone : 0) + u.wp.dmg
+                + (unaware && (u.wp.knack & Knack.Unaware) != 0 ? Dice.Die(4) : 0));
             Log(head + (crit ? "，<color=#FFD36A><b>會心！</b></color>" : "，命中，") + "<b>" + dmg + "</b> 傷");
             Damage(t, dmg, crit);
+            // 命中：練手上這一類兵器；熟練度的特性
+            Train(u, u.WeaponKey, crit ? 3 : 2);
+            if ((u.wp.knack & Knack.MoveOnHit) != 0 && !u.surged && active == u) { u.surged = true; u.moveLeft += 2; }
+            if (crit && t.alive && (u.wp.knack & Knack.CritPush) != 0 && sk.push == 0) Push(t, Math.Sign(t.x - u.x), Math.Sign(t.y - u.y), 1);
+            if (crit && t.alive && (u.wp.knack & Knack.CritTangle) != 0 && t.tangle < 2) { t.tangle = 2; Emit(new Ev { type = EvType.Buff, a = t, text = "纏繞" }); }
 
             if (t.alive && sk.push > 0) Push(t, Math.Sign(t.x - u.x), Math.Sign(t.y - u.y), sk.push);
             if (t.alive && sk.stun)
@@ -1132,7 +1151,7 @@ namespace Jianghu
         /// </summary>
         void Splash(Unit u, Skill sk, Unit main, int tx, int ty, int dealt)
         {
-            int half = Math.Max(1, dealt / 2);
+            int half = (u.wp.knack & Knack.SweepFull) != 0 ? Math.Max(1, dealt) : Math.Max(1, dealt / 2);
             var hit = new List<Unit>();
             foreach (var o in units)
             {
@@ -1199,6 +1218,8 @@ namespace Jianghu
         void Push(Unit t, int sx, int sy, int n, string verb = "震退")
         {
             if (sx == 0 && sy == 0) return;
+            n -= t.ap.steady; // 重甲與盾的熟練度：站得穩
+            if (n <= 0) { Log("　" + N(t) + " 下盤極穩，紋絲不動。"); return; }
             var w = world;
             var path = new List<int> { CellOf(t) };
             int cx = t.x, cy = t.y, cz = t.z, fall = 0;

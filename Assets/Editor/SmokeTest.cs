@@ -527,6 +527,7 @@ namespace Jianghu.EditorTools
                     if (battle.alerts == 0) problems.Add("foes never spotted any hero during the whole battle");
                     if (battle.over == -2) problems.Add("battle timed out: the two sides never finished the fight");
                     Shot("6-game-over");
+                    Battle.TrainingDefault = false; // 以下的情境測試要固定的數值：先不累積熟練度（熟練度自己有一組測試）
                     AiScenarios();
                     RuleScenarios();
                     PropScenarios();
@@ -539,6 +540,8 @@ namespace Jianghu.EditorTools
                     Props3Scenarios();
                     FoeScenarios();
                     GrowthScenarios();
+                    MasteryScenarios();
+                    Battle.TrainingDefault = true;
                     // 最後讀取開場時存的檔：整個場景會重建，下兩步檢查它
                     if (!(bool)CallR(gc, "LoadGame")) { problems.Add("load: LoadGame refused the save made at the start"); Finish(); break; }
                     step = 8; stepAt = Time.realtimeSinceStartup;
@@ -997,6 +1000,15 @@ namespace Jianghu.EditorTools
                 Shot("7h-hero-feats");
                 Call(gc, "CloseList");
                 if (hud.ListOpen) problems.Add("the hero panel did not close");
+                // 熟練度面板
+                Call(gc, "ToggleMastery");
+                Shot("7i-mastery-weapons");
+                if (!hud.ListOpen) problems.Add("the mastery panel did not open");
+                Call(gc, "OnListPick", 1, 2);
+                Call(gc, "OnListPick", 2, 1);
+                Shot("7j-mastery-talents");
+                Call(gc, "CloseList");
+                if (hud.ListOpen) problems.Add("the mastery panel did not close");
                 battle.Drain();
             }
             Teleport(battle, u, back);
@@ -2201,6 +2213,136 @@ namespace Jianghu.EditorTools
             ExpectGr(kill && up && five, "defeating foes should give xp; levels should add hp, qi, proficiency and picks");
             ExpectGr(tough && points && feats && iron, "feats and stat points should take effect");
             ExpectGr(kept && carried && quest, "growth should survive saving, scene changes, and quests should pay xp once");
+        }
+
+        // ───────── 熟練度 ─────────
+
+        static void ExpectMa(bool cond, string what) { if (!cond) problems.Add("mastery scenario: " + what); }
+
+        static void SetMastery(Unit u, string key, int pts) { u.mastery[key] = pts; u.RefreshGear(); }
+
+        static void MasteryScenarios()
+        {
+            var b = Scenario.Create();
+            b.training = true;
+            Unit sword = b.units[0], brawler = b.units[1], knife = b.units[2], foe = b.units[3];
+            string kSword = Mastery.Key(WeaponClass.Sword), kBow = Mastery.Key(WeaponClass.Bow), kPole = Mastery.Key(WeaponClass.Polearm), kThrown = Mastery.Key(WeaponClass.Thrown);
+
+            // ── 起點：常見兵器入門、冷門兵器生疏、門派擅長的快到熟練；技能有練過的從熟練起 ──
+            bool start = sword.MRank(kSword) == 1 && sword.MPoints(kSword) == 60 && sword.MRank(kBow) == 0 && sword.MRank(kPole) == 1
+                && knife.MPoints(kThrown) == 60 && brawler.MPoints(Mastery.Key(ArmorClass.Heavy)) == 60 && sword.MRank(Mastery.Key(ArmorClass.Heavy)) == 0
+                && sword.MRank(Mastery.Key(Talent.Perception)) == 2 && sword.MRank(Mastery.Key(Talent.Athletics)) == 1
+                && foe.MRank(Mastery.Key(WeaponClass.Blade)) == 1 && b.AtkBonus(foe, foe.skills[0]) == foe.Mod(foe.skills[0].ability) + foe.Prof;
+            // 出身改了技能，起點跟著改
+            b.SetOrigin(brawler, Origin.Healer);
+            bool byOrigin = brawler.MRank(Mastery.Key(Talent.Perception)) == 2 && brawler.MRank(Mastery.Key(Talent.Athletics)) == 1;
+            b.SetOrigin(brawler, null);
+            byOrigin &= brawler.MRank(Mastery.Key(Talent.Athletics)) == 2;
+            b.Start();
+            b.Drain();
+
+            // ── 累積與進階：擅長的兵器長得快；跨過門檻解鎖特性 ──
+            int crit0 = sword.skills[0].critMin, atk0 = b.AtkBonus(sword, sword.skills[0]);
+            b.Train(sword, kSword, 20);                       // 20 ×（100 + 悟性 +1 的 5% + 擅長 25%）= 26
+            bool grew = sword.MPoints(kSword) == 86 && sword.MRank(kSword) == 2 && sword.skills[0].critMin == crit0 - 1;
+            b.Train(sword, kPole, 20);                        // 不擅長：20 × 105% = 21
+            grew &= sword.MPoints(kPole) == 41;
+            foe.hp = foe.maxHp = 100000;
+            int p0 = sword.MPoints(kSword);
+            for (int i = 0; i < 60; i++) Call(b, "Attack", sword, sword.skills[0], foe);
+            bool byHitting = sword.MPoints(kSword) > p0 + 20;
+            int a0 = knife.MPoints(Mastery.Key(ArmorClass.Cloth));
+            int knifeMax = knife.maxHp;
+            knife.hp = knife.maxHp = 100000;
+            for (int i = 0; i < 30; i++) Call(b, "Attack", foe, foe.skills[0], knife);
+            knife.hp = knife.maxHp = knifeMax;
+            bool byTakingHits = knife.MPoints(Mastery.Key(ArmorClass.Cloth)) >= a0 + 25;
+            string roll;
+            int t0 = sword.MPoints(Mastery.Key(Talent.Athletics));
+            for (int i = 0; i < 5; i++) b.Check(sword, Stat.Str, Talent.Athletics, out roll);
+            bool byChecking = sword.MPoints(Mastery.Key(Talent.Athletics)) >= t0 + 10;
+            b.training = false;
+            b.Drain();
+
+            // ── 兵器的特性 ──
+            SetMastery(sword, kSword, 250);
+            bool swordPerks = sword.skills[0].critMin == crit0 - 1 && b.AtkBonus(sword, sword.skills[0]) == atk0 + 1;
+            SetMastery(sword, kSword, 700);
+            b.active = sword;
+            sword.surged = false; sword.moveLeft = 3;
+            for (int i = 0; i < 40 && sword.moveLeft == 3; i++) Call(b, "Attack", sword, sword.skills[0], foe);
+            swordPerks &= sword.moveLeft == 5;
+            for (int i = 0; i < 20; i++) Call(b, "Attack", sword, sword.skills[0], foe);
+            swordPerks &= sword.moveLeft == 5;               // 每回合只有一次
+            Arm(b, sword, Gears.Spear);
+            b.Equip(sword, Slot.MainHand, Gears.Spear);
+            int reach0 = sword.skills[0].reach;
+            SetMastery(sword, kPole, 700);
+            bool pole = reach0 == 2 && sword.skills[0].reach == 3;
+            int range0 = knife.skills[0].range;
+            SetMastery(knife, kThrown, 250);
+            bool thrown = knife.skills[0].range == range0 + 1;
+            // 生疏的兵器命中 −2，練到入門就沒有減值
+            Arm(b, sword, Gears.LongBow);
+            sword.freeLeft = true;
+            b.Equip(sword, Slot.MainHand, Gears.LongBow);
+            int raw = b.AtkBonus(sword, sword.skills[0]);
+            SetMastery(sword, kBow, 20);
+            bool rawPenalty = sword.WeaponClass == WeaponClass.Bow && b.AtkBonus(sword, sword.skills[0]) == raw + Mastery.RawPenalty;
+
+            // ── 護甲的特性 ──
+            string kHeavy = Mastery.Key(ArmorClass.Heavy), kMed = Mastery.Key(ArmorClass.Medium);
+            int mv = brawler.move;
+            SetMastery(brawler, kHeavy, 80);
+            bool heavy = brawler.move == mv + 1;
+            SetMastery(brawler, kHeavy, 250);
+            int bx = brawler.x, by = brawler.y;
+            Call(b, "Push", brawler, 1, 0, 1, "震退");
+            heavy &= brawler.x == bx && brawler.y == by && brawler.ap.steady == 1;
+            var c2 = Scenario.Create();
+            Unit s2 = c2.units[0];
+            Arm(c2, s2, Gears.Chain);
+            c2.Equip(s2, Slot.Upper, Gears.Chain);
+            int withRaw = c2.AtkBonus(s2, s2.skills[0]), cap0 = s2.dexCap;
+            bool clank0 = s2.Clanky;
+            SetMastery(s2, kMed, 700);
+            bool medium = s2.RawArmor == false && c2.AtkBonus(s2, s2.skills[0]) == withRaw + 1 && s2.dexCap == cap0 + 1 && clank0 && !s2.Clanky;
+
+            // ── 技能檢定看階級；宗師最多三項 ──
+            string kAth = Mastery.Key(Talent.Athletics);
+            SetMastery(s2, kAth, 0);
+            int cRaw = c2.CheckBonus(s2, Stat.Str, Talent.Athletics);
+            SetMastery(s2, kAth, 20);
+            int cNew = c2.CheckBonus(s2, Stat.Str, Talent.Athletics);
+            SetMastery(s2, kAth, 250);
+            int cAdept = c2.CheckBonus(s2, Stat.Str, Talent.Athletics);
+            bool checks = cRaw == s2.Mod(Stat.Str) - 2 && cNew == s2.Mod(Stat.Str) && cAdept == s2.Mod(Stat.Str) + s2.Prof + 2;
+            c2.training = true;
+            SetMastery(s2, kSword, 700); SetMastery(s2, kMed, 700); SetMastery(s2, kAth, 700); SetMastery(s2, kBow, 690);
+            c2.Train(s2, kBow, 100);
+            bool cap = s2.Grandmasteries == 3 && s2.MPoints(kBow) == Mastery.Need[4] - 1;
+
+            // ── 存讀檔與換場景 ──
+            var d = JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(b.Save()));
+            var c = Scenario.Create();
+            bool ok = c.Restore(d);
+            bool kept = ok && c.units[0].MPoints(kSword) == 700 && c.units[0].MPoints(kPole) == 700 && c.units[2].MPoints(kThrown) == 250 && c.units[2].skills[0].range == range0 + 1
+                && c.units[1].move == brawler.move && c.units[3].mastery.Count == 0;
+            var inn = Scenario.Create("inn");
+            inn.LoadParty(b.SaveParty());
+            bool carried = inn.units[0].MPoints(kSword) == 700 && inn.units[2].skills[0].range == range0 + 1 && inn.units[1].ap.steady == 1;
+
+            Note("Mastery scenario: starting ranks by sect and talents " + start + ", origin resets talent ranks " + byOrigin + "; training with favoured bonus and rank-up perk " + grew
+                + ", grows by hitting " + byHitting + ", by being attacked " + byTakingHits + ", by making checks " + byChecking
+                + "; sword perks (crit, hit, extra move once a turn) " + swordPerks + ", polearm reach " + pole + ", thrown range " + thrown + ", unfamiliar weapon −2 " + rawPenalty
+                + "; heavy armour (move, steady) " + heavy + ", medium armour (unfamiliar −1, dex cap, quiet) " + medium + "; checks by rank " + checks + " (" + cRaw + "/" + cNew + "/" + cAdept + "), at most three grandmasteries " + cap
+                + "; saved and loaded " + kept + ", carried into another scene " + carried);
+            ExpectMa(start && byOrigin, "starting mastery should follow the sect and the trained talents");
+            ExpectMa(grew && byHitting && byTakingHits && byChecking, "mastery should grow by doing and unlock a perk at each rank");
+            ExpectMa(swordPerks && pole && thrown && rawPenalty, "weapon mastery perks and the unfamiliar-weapon penalty should apply");
+            ExpectMa(heavy && medium, "armour mastery perks should apply");
+            ExpectMa(checks && cap, "skill checks should follow the rank; grandmasteries are capped at three");
+            ExpectMa(kept && carried, "mastery should survive saving and scene changes");
         }
 
         // ───────── 敵人的道具、性情、場景互動、逃跑 ─────────

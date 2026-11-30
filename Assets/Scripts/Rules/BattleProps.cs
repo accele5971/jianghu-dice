@@ -15,12 +15,18 @@ namespace Jianghu
 
         // ───────── 檢定 ─────────
 
-        public int CheckBonus(Unit u, Stat s, Talent t) { return u.Mod(s) + ((u.talents & t) != 0 ? u.Prof : 0) + u.GearSkill(t); }
+        public int CheckBonus(Unit u, Stat s, Talent t)
+        {
+            // 我方看這項技能的熟練度階級；敵人沿用「有熟練就加熟練加值」
+            int skill = u.team == 0 ? Mastery.TalentBonus(u.MRank(Mastery.Key(t)), u.Prof) : ((u.talents & t) != 0 ? u.Prof : 0);
+            return u.Mod(s) + skill + u.GearSkill(t);
+        }
 
         /// <summary>技能檢定：d20 + 屬性調整值 + 熟練（有的話）。text 是給戰報看的算式。</summary>
         public int Check(Unit u, Stat s, Talent t, out string text)
         {
             int r = Dice.Die(20), bonus = CheckBonus(u, s, t);
+            Train(u, Mastery.Key(t), 2); // 做了就會熟
             text = "d20[" + r + "]" + (bonus >= 0 ? "+" : "") + bonus + "=" + (r + bonus);
             return r + bonus;
         }

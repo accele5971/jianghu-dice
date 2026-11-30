@@ -42,17 +42,28 @@ namespace Jianghu
         {
             armor = 0; dexCap = 99; noisy = false; gearStealth = 0; gearPerception = 0;
             move = baseMove; jump = baseJump;
+            // 熟練度的特性：兵器看手上那一類，護甲看上身那一件與副手的盾
+            wp = new Perk(); ap = new Perk();
+            Perk upPerk = new Perk(), shPerk = new Perk();
+            AddPerks(WeaponKey, wp);
+            var upper = gear[(int)Slot.Upper]; var offhand = gear[(int)Slot.OffHand];
+            if (upper != null && upper.armorClass != ArmorClass.None) AddPerks(Mastery.Key(upper.armorClass), upPerk);
+            if (offhand != null && !offhand.IsWeapon && offhand.armorClass != ArmorClass.None) AddPerks(Mastery.Shield, shPerk);
+            ap.ac = upPerk.ac + shPerk.ac; ap.stealth = upPerk.stealth; ap.move = upPerk.move; ap.jump = upPerk.jump; ap.dexCap = upPerk.dexCap; ap.steady = upPerk.steady + shPerk.steady;
             foreach (var g in gear)
             {
                 if (g == null) continue;
                 armor += g.armor;
                 if (g.dexCap < dexCap) dexCap = g.dexCap;
-                if (g.noisy || g.heavy) noisy = true;
+                bool quiet = (g == upper && (upPerk.knack & Knack.Quiet) != 0) || (g == offhand && (shPerk.knack & Knack.Quiet) != 0);
+                if ((g.noisy && !quiet) || g.heavy) noisy = true;
                 move += g.move; jump += g.jump;
                 gearStealth += g.stealth; gearPerception += g.perception;
             }
             if (Has(Feat.Fleet)) move++;
             if (Has(Feat.Nimble)) jump++;
+            move += ap.move; jump += ap.jump;
+            if (dexCap < 99) dexCap += ap.dexCap;
             if (move < 1) move = 1;
 
             var w = Weapon;
@@ -63,11 +74,11 @@ namespace Jianghu
             {
                 name = w != null ? w.name : "空手", kind = SkillKind.Attack, basic = true,
                 melee = info.range == 0 && (w == null || w.range == 0),
-                range = w != null && w.range > 0 ? w.range : info.range > 0 ? System.Math.Max(2, info.range + mod) : 0,
-                reach = info.range == 0 ? System.Math.Max(1, info.reach + mod) : 1,
+                range = w != null && w.range > 0 ? w.range + wp.range : info.range > 0 ? System.Math.Max(2, info.range + mod + wp.range) : 0,
+                reach = info.range == 0 ? System.Math.Max(1, info.reach + mod + wp.reach) : 1,
                 fx = w != null ? w.fx : GearFx.None,
                 ability = info.ability, dmg = w != null && w.dmg.n > 0 ? w.dmg : info.dmg,
-                critMin = info.critMin - (Has(Feat.Keen) ? 1 : 0), critDice = info.critDice, sweep = info.sweep,
+                critMin = info.critMin - (Has(Feat.Keen) ? 1 : 0) - wp.crit, critDice = info.critDice + wp.critDice, sweep = info.sweep,
             };
             strike.desc = Gears.Summary(w) + (info.note.Length > 0 ? "。" + info.note : "") + (w != null && w.Named ? " ★" + Gears.FxText[(int)w.fx] + "。" : "");
             var list = new Skill[arts.Length + 1];
@@ -140,6 +151,45 @@ namespace Jianghu
         public int Prof { get { return 2 + (level - 1) / 4; } }
         public bool Has(Feat f) { return (feats & f) != 0; }
 
+        // 熟練度（見 Mastery）：鍵 → 點數
+        public readonly System.Collections.Generic.Dictionary<string, int> mastery = new System.Collections.Generic.Dictionary<string, int>();
+        public int masteryCarry;     // 還沒湊滿 1 點的零頭（百分之一點）
+        public Perk wp = new Perk(), ap = new Perk(); // 手上兵器、身上護甲與盾目前生效的熟練度特性加總（RefreshGear 算出來）
+        public bool surged;          // 本回合已經拿過「命中後多 2 點移動」
+
+        /// <summary>某一條熟練度的階級（0 生疏～4 宗師）。敵人沒有紀錄的一律當入門：沒有加成也沒有減值。</summary>
+        public int MRank(string key) { int p; return mastery.TryGetValue(key, out p) ? Mastery.RankOf(p) : team == 0 ? 0 : 1; }
+        public int MPoints(string key) { int p; mastery.TryGetValue(key, out p); return p; }
+        public int Grandmasteries { get { int n = 0; foreach (var kv in mastery) if (Mastery.RankOf(kv.Value) >= 4) n++; return n; } }
+        public string WeaponKey { get { return Mastery.Key(WeaponClass); } }
+
+        // 把 key 這一條已解鎖的特性加進 sum
+        void AddPerks(string key, Perk sum)
+        {
+            int r = MRank(key);
+            for (int k = 2; k <= r; k++)
+            {
+                var p = Mastery.PerkAt(key, k);
+                if (p == null) continue;
+                sum.hit += p.hit; sum.dmg += p.dmg; sum.crit += p.crit; sum.reach += p.reach; sum.range += p.range; sum.critDice += p.critDice;
+                sum.ac += p.ac; sum.stealth += p.stealth; sum.move += p.move; sum.jump += p.jump; sum.dexCap += p.dexCap; sum.steady += p.steady;
+                sum.knack |= p.knack;
+            }
+        }
+
+        /// <summary>手上的兵器還很生疏（命中 −2）。</summary>
+        public bool RawWeapon { get { return MRank(WeaponKey) == 0; } }
+        /// <summary>身上有穿不慣的中甲、重甲或盾（命中 −1）。</summary>
+        public bool RawArmor
+        {
+            get
+            {
+                var up = gear[(int)Slot.Upper]; var off = gear[(int)Slot.OffHand];
+                return (up != null && up.armorClass >= ArmorClass.Medium && MRank(Mastery.Key(up.armorClass)) == 0)
+                    || (off != null && !off.IsWeapon && off.armorClass != ArmorClass.None && MRank(Mastery.Shield) == 0);
+            }
+        }
+
         // 性情與逃跑（敵人用）
         public AiKind ai;
         public int silver;      // 身上的銀兩
@@ -151,14 +201,14 @@ namespace Jianghu
         public int Climb { get { var up = gear[(int)Slot.Upper]; return up != null && up.armorClass == ArmorClass.Heavy ? 0 : 8; } }
 
         /// <summary>被動警覺：10 + 定力調整值。</summary>
-        public int Passive { get { return 10 + Mod(Stat.Wis) + ((talents & Talent.Perception) != 0 ? Prof : 0) + (Has(Feat.Alert) ? 2 : 0) + (origin != null ? origin.perception : 0) + gearPerception; } }
+        public int Passive { get { return 10 + Mod(Stat.Wis) + (team == 0 ? Mastery.TalentBonus(MRank(Mastery.Key(Talent.Perception)), Prof) : (talents & Talent.Perception) != 0 ? Prof : 0) + (Has(Feat.Alert) ? 2 : 0) + (origin != null ? origin.perception : 0) + gearPerception; } }
         /// <summary>潛行加值：身法調整值，擅長者再加熟練。</summary>
-        public int StealthBonus { get { return Mod(Stat.Dex) + (sneak ? Prof : 0) + (origin != null ? origin.stealth : 0) + gearStealth; } }
+        public int StealthBonus { get { return Mod(Stat.Dex) + (sneak ? Prof : 0) + (origin != null ? origin.stealth : 0) + gearStealth + ap.stealth; } }
         /// <summary>身上有重甲、鐵器或沉重的兵器：潛行有劣勢。</summary>
         public bool Clanky { get { return noisy; } }
 
         public int Mod(Stat s) { return Dice.Mod(stats[(int)s]); }
-        public int Ac { get { return 10 + System.Math.Min(Mod(Stat.Dex), dexCap) + armor + mend + (guard ? 4 : 0); } }
+        public int Ac { get { return 10 + System.Math.Min(Mod(Stat.Dex), dexCap) + armor + mend + ap.ac + (guard ? 4 : 0); } }
         public int Jump { get { return jump + (light ? 3 : 0); } }
     }
 }

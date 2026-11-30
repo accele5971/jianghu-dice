@@ -38,9 +38,14 @@ namespace Jianghu
         public string name, desc;
         public int hp, qi;
 
-        public static readonly Sect Sword = new Sect { name = "劍宗", desc = "以劍為宗，身法靈動。", hp = 6, qi = 2 };
-        public static readonly Sect Outer = new Sect { name = "外家", desc = "橫練筋骨，以力破巧。", hp = 8, qi = 1 };
-        public static readonly Sect Hidden = new Sect { name = "暗器門", desc = "袖裡乾坤，出手無聲。", hp = 5, qi = 2 };
+        public WeaponClass[] favored = new WeaponClass[0];  // 擅長的兵器：熟練度起點高、長得快
+        public ArmorClass armor = ArmorClass.Light;          // 穿得慣的最重護甲
+
+        public bool Favors(WeaponClass c) { return Array.IndexOf(favored, c) >= 0; }
+
+        public static readonly Sect Sword = new Sect { name = "劍宗", desc = "以劍為宗，身法靈動。", hp = 6, qi = 2, favored = new[] { WeaponClass.Sword }, armor = ArmorClass.Light };
+        public static readonly Sect Outer = new Sect { name = "外家", desc = "橫練筋骨，以力破巧。", hp = 8, qi = 1, favored = new[] { WeaponClass.Fist, WeaponClass.Blunt }, armor = ArmorClass.Heavy };
+        public static readonly Sect Hidden = new Sect { name = "暗器門", desc = "袖裡乾坤，出手無聲。", hp = 5, qi = 2, favored = new[] { WeaponClass.Thrown, WeaponClass.Dagger }, armor = ArmorClass.Light };
         public static readonly Sect None = new Sect { name = "無門無派", desc = "", hp = 5, qi = 1 };
 
         public static Sect Of(Unit u) { return u.cls == "劍客" ? Sword : u.cls == "力士" ? Outer : u.cls == "暗器" ? Hidden : None; }
@@ -138,6 +143,7 @@ namespace Jianghu
             if (!CanReroll || u.team != 0) return false;
             u.origin = o;
             u.talents = o != null ? o.talents : u.bornTalents;
+            Mastery.InitTalents(u);
             return true;
         }
 

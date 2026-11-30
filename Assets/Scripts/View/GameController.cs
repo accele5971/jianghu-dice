@@ -596,6 +596,7 @@ namespace Jianghu
             if (Input.GetKeyDown(KeyCode.I)) ToggleGear();
             if (Input.GetKeyDown(KeyCode.B)) ToggleBag();
             if (Input.GetKeyDown(KeyCode.C)) ToggleHero();
+            if (Input.GetKeyDown(KeyCode.P)) ToggleMastery();
             // 空白鍵：自由行動時暫停／繼續
             if (Input.GetKeyDown(KeyCode.Space) && !preparing && !gearOpen && !listOpen && !talking && battle.over == 0 && (paused || (battle.exploring && !playing)))
             {
@@ -1181,6 +1182,7 @@ namespace Jianghu
         {
             listOpen = true;
             listHero = false;
+            listMastery = false;
             listShop = shop;
             listMode = 0;
             listFilter = BagFilter.All;
@@ -1224,6 +1226,7 @@ namespace Jianghu
         {
             listOpen = true;
             listHero = true;
+            listMastery = false;
             listShop = null;
             listPage = 0;
             listSel = -1;
@@ -1317,8 +1320,78 @@ namespace Jianghu
             ShowList();
         }
 
+        // ───────── 熟練度面板（P）：兵器、護甲、處世 ─────────
+
+        bool listMastery;
+        int masteryTab;                // 0 兵器、1 護甲、2 處世
+        static readonly string[] MasteryTabs = { "兵器", "護甲", "處世" };
+
+        void ToggleMastery()
+        {
+            if (listOpen) { if (listMastery) CloseList(); return; }
+            if (playing || talking || gearOpen || battle.over != 0 || sheet != Sheet.None) return;
+            if (!preparing && (battle.active == null || battle.active.team != 0)) return;
+            sfx.Click();
+            heroTab = Mathf.Max(0, preparing ? editHero : heroes.IndexOf(battle.active));
+            listOpen = true;
+            listMastery = true;
+            listHero = false;
+            listShop = null;
+            listPage = 0;
+            sel = null;
+            aimItem = null;
+            hud.HideTip();
+            ShowList();
+        }
+
+        void ShowMasteryList()
+        {
+            var u = heroes[heroTab];
+            var keys = new List<string>();
+            if (masteryTab == 0) foreach (var c in Mastery.Weapons) keys.Add(Mastery.Key(c));
+            else if (masteryTab == 1) { foreach (var a in Mastery.Armors) keys.Add(Mastery.Key(a)); keys.Add(Mastery.Shield); }
+            else foreach (var t in Mastery.Talents) keys.Add(Mastery.Key(t));
+
+            var rows = new string[keys.Count];
+            var on = new bool[keys.Count];
+            for (int i = 0; i < keys.Count; i++)
+            {
+                string key = keys[i];
+                int pts = u.MPoints(key), r = Mastery.RankOf(pts);
+                var sb = new System.Text.StringBuilder();
+                sb.Append("<b>").Append(Mastery.Name(key)).Append("</b>　<color=").Append(r == 0 ? "#F0958A" : r >= 2 ? "#FFE08A" : "#EDDFC2").Append(">").Append(Mastery.RankNames[r]).Append("</color>　<size=13><color=#C9BFA8>");
+                sb.Append(r < 4 ? pts + " / " + Mastery.Need[r + 1] : pts + "（已達頂）").Append("　");
+                if (masteryTab == 2)
+                {
+                    int bonus = Mastery.TalentBonus(r, u.Prof);
+                    sb.Append("檢定 ").Append(bonus >= 0 ? "+" : "").Append(bonus);
+                }
+                else
+                {
+                    if (r == 0) sb.Append(masteryTab == 0 ? "生疏：命中 −" + Mastery.RawPenalty : "穿不慣：中甲、重甲、盾會讓命中 −1");
+                    for (int k = 2; k <= r; k++) { var p = Mastery.PerkAt(key, k); if (p != null) sb.Append("<color=#9FE0C0>✓").Append(p.text).Append("</color>　"); }
+                    var next = Mastery.PerkAt(key, Mathf.Max(2, r + 1));
+                    if (next != null && r < 4) sb.Append("→ ").Append(Mastery.RankNames[Mathf.Max(2, r + 1)]).Append("：").Append(next.text);
+                }
+                sb.Append("</color></size>");
+                rows[i] = sb.ToString();
+                on[i] = true;
+            }
+            var names = new string[heroes.Count];
+            for (int i = 0; i < names.Length; i++) names[i] = heroes[i].name;
+            string how = masteryTab == 0 ? "用這一類兵器命中就會累積（會心多一點）。門派擅長的兵器長得比較快。"
+                       : masteryTab == 1 ? "穿著它挨打就會累積，不管有沒有被打中。"
+                       : "每做一次這項檢定就會累積，成不成功都算。";
+            hud.ShowList(u.name + "  <size=16><color=#A89C85>熟練度</color></size>", "宗師 " + u.Grandmasteries + " / " + Mastery.MaxGrand + " 項",
+                null, 0, MasteryTabs, masteryTab, names, heroTab, rows, on, null, -1, "", false, false,
+                how + "\n五個階級：生疏、入門、熟練、精通、宗師（" + Mastery.Need[1] + "、" + Mastery.Need[2] + "、" + Mastery.Need[3] + "、" + Mastery.Need[4]
+                + " 點）。熟練以上每一階解鎖一個特性；每人最多 " + Mastery.MaxGrand + " 項宗師。悟性高學得快。",
+                "<b>關閉</b> <size=13>P</size>", OnListPick);
+        }
+
         void ShowList()
         {
+            if (listMastery) { ShowMasteryList(); return; }
             if (listHero) { ShowHeroList(); return; }
             var u = battle.active;
             bool shop = listShop != null, buying = shop && listMode == 0;
@@ -1400,6 +1473,14 @@ namespace Jianghu
         {
             if (!listOpen) return;
             sfx.Click();
+            if (listMastery)
+            {
+                if (kind == 1) masteryTab = i;
+                else if (kind == 2 && i < heroes.Count) heroTab = i;
+                else if (kind == 6) { CloseList(); return; }
+                ShowList();
+                return;
+            }
             if (listHero) { OnHeroPick(kind, i); return; }
             var u = battle.active;
             switch (kind)
@@ -1433,6 +1514,7 @@ namespace Jianghu
             if (!listOpen) return;
             listOpen = false;
             listHero = false;
+            listMastery = false;
             hud.HideList();
             var shop = listShop;
             listShop = null;

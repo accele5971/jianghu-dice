@@ -14,6 +14,8 @@ namespace Jianghu
         public int fright, blind, poison, bleed, tangle, defied, baseOutfit, bless, hone, mend, silver, fleeTurns;
         public int maxHp, maxQi, level, feats, picks, statPoints, talents;
         public int[] stats;
+        public string[] masteryKeys;
+        public int[] masteryPts;
         public string origin = "";
         public bool custom;
         public bool alive, fled, actionLeft, bonusLeft, freeLeft, reactionLeft, guard, light, stun, surprised, ambushed, inSight, ran, venom, shaken, fleeing;
@@ -42,7 +44,7 @@ namespace Jianghu
     [Serializable]
     public sealed class SaveData
     {
-        public const int Current = 6; // 出場人物或物件的初始配置一改，就要加一
+        public const int Current = 7; // 出場人物或物件的初始配置一改，就要加一
         public int version = Current;
         public string savedAt = "";
         public string place = "", outerJson = "";
@@ -98,6 +100,9 @@ namespace Jianghu
                     stats = (int[])u.stats.Clone(), origin = u.origin != null ? u.origin.name : "", custom = u.custom,
                     look = u.look != null ? u.look.Clone() : new Look(),
                 };
+                s.masteryKeys = new string[u.mastery.Count];
+                s.masteryPts = new int[u.mastery.Count];
+                { int mi = 0; foreach (var kv in u.mastery) { s.masteryKeys[mi] = kv.Key; s.masteryPts[mi++] = kv.Value; } }
                 s.gear = new string[Gears.SlotCount];
                 for (int k = 0; k < s.gear.Length; k++) s.gear[k] = u.gear[k] != null ? u.gear[k].name : "";
                 s.bagItems = new string[u.bag.Count];
@@ -281,6 +286,11 @@ namespace Jianghu
             if (s.stats != null && s.stats.Length == u.stats.Length) u.stats = (int[])s.stats.Clone();
             if (s.maxHp > 0) u.maxHp = s.maxHp;
             u.maxQi = s.maxQi;
+            if (s.masteryKeys != null && s.masteryPts != null && s.masteryKeys.Length == s.masteryPts.Length && (s.masteryKeys.Length > 0 || u.team != 0))
+            {
+                u.mastery.Clear();
+                for (int i = 0; i < s.masteryKeys.Length; i++) u.mastery[s.masteryKeys[i]] = s.masteryPts[i];
+            }
         }
 
         /// <summary>目前場上的每一團濃煙（讀檔後畫面層要把它們畫回來）。</summary>
