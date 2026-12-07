@@ -158,7 +158,7 @@ namespace Jianghu.EditorTools
             {
                 if (since < 1.5f) return;
                 bool movedOn = battle.CellOf(battle.active) != loadedFrom || battle.active.team != 0;
-                Note("Loaded game: a move after loading worked " + movedOn + ", still playing an animation " + (bool)Get(gc, "playing"));
+                Note("Loaded game: a move after loading worked " + movedOn + ", the move's animation has finished " + !(bool)Get(gc, "playing"));
                 if (!movedOn) problems.Add("load: could not move after loading");
                 Next();
                 return;
@@ -350,7 +350,16 @@ namespace Jianghu.EditorTools
                         bool qChanged = (int)Get(gc, "quality") != q0;
                         Call(gc, "SetQuality", q0);
                         PlayerPrefs.SetInt("jianghu.quality", q0); // 測試不該改掉玩家存下來的畫質
-                        Call(gc, "OnSheetPick", 3); // 返回選單
+                        // 難度：點一下會換一段；測完把難度與玩家存下來的設定都還原，後面的情境測試才是在「普通」下跑
+                        int d0 = Battle.Difficulty;
+                        bool dKept = PlayerPrefs.HasKey("jianghu.difficulty");
+                        int dPref = PlayerPrefs.GetInt("jianghu.difficulty", 1);
+                        Call(gc, "OnSheetPick", 3);
+                        bool dChanged = Battle.Difficulty == (d0 + 1) % 3;
+                        Battle.Difficulty = d0;
+                        if (dKept) PlayerPrefs.SetInt("jianghu.difficulty", dPref); else PlayerPrefs.DeleteKey("jianghu.difficulty");
+                        Call(gc, "OnSheetPick", 4); // 返回選單（設定頁的最後一項）
+                        bool backToMenu = Get(gc, "sheet").ToString() == "Menu";
                         Call(gc, "CloseSheet");
                         Call(gc, "ToggleQuests");
                         Shot("M3-quests");
@@ -360,8 +369,11 @@ namespace Jianghu.EditorTools
                         savedState = HeroState(battle);
                         string path = GameController.SavePath;
                         long size = File.Exists(path) ? new FileInfo(path).Length : 0;
-                        Note("Menu: settings changed quality " + qChanged + ", saved " + saved + " (" + size + " bytes), sheet closed " + !hudM.SheetOpen + ", quests listed " + battle.Quests().Count);
+                        Note("Menu: settings changed quality " + qChanged + ", difficulty " + dChanged + " and put back " + (Battle.Difficulty == d0) + ", back to the menu " + backToMenu + ", saved " + saved + " (" + size + " bytes), sheet closed " + !hudM.SheetOpen + ", quests listed " + battle.Quests().Count);
                         if (!qChanged) problems.Add("settings: picking quality did not change it");
+                        if (!dChanged) problems.Add("settings: picking difficulty did not change it");
+                        if (!backToMenu) problems.Add("settings: the last item should lead back to the menu");
+                        if (Battle.Difficulty != d0) problems.Add("settings: the test left the difficulty changed (" + Battle.Difficulty + " vs " + d0 + ")");
                         if (!saved || size < 500) problems.Add("save: no save file was written");
                         if (hudM.SheetOpen) problems.Add("menu sheet did not close");
                         // 暫停：自由行動時空白鍵
@@ -2483,22 +2495,29 @@ namespace Jianghu.EditorTools
             bool fighting = !k.exploring && k.round > 0;
             // 留下最後一個，讓俠客用自己的招式打倒他（這是一場仗最常見的收尾方式）
             Unit last = null, finisher = k.units[0];
-            foreach (var u in k.units) if (u.team == 1 && u.alive) { if (last == null) last = u; else Call(k, "Damage", u, 9999, false); }
-            bool stillFighting = !k.exploring && last != null && last.alive;
+            // 留下的是寨主：其餘的人一個個倒下時會觸發士氣檢定（折損過半、之後寨主倒下），嘍囉可能潰逃離場，寨主不會
+            foreach (var u in k.units) if (u.team == 1 && u.alive && u.boss) last = u;
+            foreach (var u in k.units) if (u.team == 1 && u.alive && u != last) Call(k, "Damage", u, 9999, false);
+            int foesLeft = 0;
+            foreach (var u in k.units) if (u.team == 1 && u.alive) foesLeft++;
+            bool stillFighting = !k.exploring && last != null && last.alive && foesLeft == 1;
             last.hp = 1;
             Teleport(k, last, Orth(k, k.CellOf(finisher)));
             int swings = 0;
             while (last.alive && swings++ < 200) { finisher.actionLeft = true; k.UseSkill(finisher, finisher.skills[0], last, -1); }
-            bool cleared = stillFighting && !last.alive && k.over == 0 && k.exploring && k.active != null && k.active.team == 0 && k.Quests().Count == 0;
+            bool felled = !last.alive && k.over == 0;
+            bool roams = k.exploring && k.active != null && k.active.team == 0 && k.Quests().Count == 0;
             k.EndTurn();                                       // 等候片刻：仍然是自由行動，不會憑空擲先攻
-            cleared &= k.exploring && k.round == 0;
-            foreach (var u in k.units) if (u.team == 0) cleared &= u.knownCell < 0;
+            bool calm = k.exploring && k.round == 0;
+            foreach (var u in k.units) if (u.team == 0) calm &= u.knownCell < 0;
+            bool cleared = stillFighting && felled && roams && calm;
             k.Drain();
 
             Note("Map scenario: definitions " + defs + "; rear camp built (palisade, gate, platforms, hall, 7 foes) " + built + ", walkable through the gate and up the steps " + paths
                 + "; party placed at a named entry " + moved + "; valley has the road out " + exit + ", arrived in the camp with the party and the valley in the atlas " + there
                 + ", back in the valley with its chest still open and the xp earned " + back + ", the camp remembers who fell " + again
-                + "; away from the main map a cleared field returns to free roam " + (fighting && cleared));
+                + "; away from the main map a cleared field returns to free roam " + (fighting && cleared)
+                + " (combat began " + fighting + ", only the chief left " + stillFighting + ", felled by a skill in " + swings + " swings " + felled + ", free roam " + roams + ", stays calm after waiting " + calm + ")");
             ExpectMp(defs && built && paths, "the rear camp should be a defined, walkable map");
             ExpectMp(moved, "PlaceParty should put the heroes at a named entry");
             ExpectMp(exit && there && back && again, "travelling between maps should keep each map's state and carry the party");
