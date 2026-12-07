@@ -13,6 +13,9 @@ namespace Jianghu.EditorTools
     /// 無視窗執行：
     ///   Unity.exe -batchmode -projectPath . -executeMethod Jianghu.EditorTools.SmokeTest.Run
     /// 也可在編輯器選單「江湖骰 / 自動試玩」執行。結果寫到 Tests~/shots/。
+    /// 規則快測（不進 Play、不截圖，只跑規則情境）：
+    ///   Unity.exe -batchmode -projectPath . -executeMethod Jianghu.EditorTools.SmokeTest.Quick
+    /// 也可在選單「江湖骰 / 規則快測」執行。結果寫到 Tests~/shots/quick/。
     /// </summary>
     [InitializeOnLoad]
     static class SmokeTest
@@ -28,6 +31,8 @@ namespace Jianghu.EditorTools
         static bool midShot, underCover, speedUp, creatorDone;
         static float seenAt, prepAt;
         static int loadedFrom = -1;
+        static bool playOnRules;
+        static string playOnNote = "";
         static int prepPhase;
         static UnitView sampleView;
         static Vector3 samplePos;
@@ -66,6 +71,70 @@ namespace Jianghu.EditorTools
         }
 
         static void Note(string s) { report.AppendLine(s); Debug.Log("[SmokeTest] " + s); }
+
+        // ───────── 規則情境：自動試玩與規則快測共用同一份清單 ─────────
+
+        /// <summary>只碰規則層的情境測試（不需要畫面，也不需要進 Play）。新的規則情境加在這裡，兩個入口都會跑到。</summary>
+        static readonly (string name, Action run)[] Scenarios =
+        {
+            ("ai", AiScenarios), ("rule", RuleScenarios), ("prop", PropScenarios), ("move", MoveScenarios), ("gear", GearScenarios),
+            ("fx", FxScenarios), ("explore", ExploreScenarios), ("save", SaveScenarios), ("prop2", Props2Scenarios), ("prop3", Props3Scenarios),
+            ("foe", FoeScenarios), ("growth", GrowthScenarios), ("mastery", MasteryScenarios), ("map", MapScenarios), ("combat", CombatScenarios),
+        };
+
+        /// <summary>
+        /// 跑完整份清單。情境要固定的數值，所以先不累積熟練度（熟練度自己有一組測試）。
+        /// timed：各組分開計時，而且某一組丟出例外時記成問題、其餘照跑（快測用）；自動試玩維持原本「一出例外就整個中止」。
+        /// </summary>
+        static void RunScenarios(bool timed)
+        {
+            Battle.TrainingDefault = false;
+            try
+            {
+                foreach (var s in Scenarios)
+                {
+                    if (!timed) { s.run(); continue; }
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    try { s.run(); }
+                    catch (Exception e) { problems.Add("TEST DRIVER (" + s.name + " scenarios): " + (e.InnerException ?? e)); }
+                    Note("  [" + s.name + " scenarios took " + sw.ElapsedMilliseconds + " ms]");
+                }
+            }
+            finally { Battle.TrainingDefault = true; }
+        }
+
+        /// <summary>
+        /// 規則快測：不進 Play、不建畫面、不截圖，只建規則層的戰局把情境清單跑一遍，
+        /// 結果與各情境的文字戰報寫到 Tests~/shots/quick/（result.txt 的最後一段同樣是 RESULT: OK 或問題清單）。
+        /// </summary>
+        [MenuItem("江湖骰/規則快測")]
+        public static void Quick()
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            outDir = Path.Combine(Directory.GetCurrentDirectory(), "Tests~", "shots", "quick");
+            Directory.CreateDirectory(outDir);
+            problems.Clear();
+            report.Length = 0;
+            foeLog.Length = 0;
+            Application.logMessageReceived -= OnLog;
+            Application.logMessageReceived += OnLog;
+            int difficulty = Battle.Difficulty;
+            Battle.Difficulty = 1; // 情境裡的數值都以「普通」為準
+            Note("Rule quick test: " + Scenarios.Length + " scenario groups, rules only (no Play mode, no screenshots), playing " + EditorApplication.isPlaying);
+            try { RunScenarios(true); }
+            finally
+            {
+                Battle.Difficulty = difficulty;
+                Application.logMessageReceived -= OnLog;
+            }
+            report.AppendLine();
+            report.AppendLine("TIME: scenarios ran in " + (sw.ElapsedMilliseconds / 1000f).ToString("0.0") + " s");
+            report.AppendLine(problems.Count == 0 ? "RESULT: OK, no errors or exceptions" : "RESULT: " + problems.Count + " problem(s)");
+            foreach (var p in problems) report.AppendLine("  " + p);
+            File.WriteAllText(Path.Combine(outDir, "result.txt"), report.ToString(), Encoding.UTF8);
+            Debug.Log("[SmokeTest] quick test " + (problems.Count == 0 ? "OK" : problems.Count + " problem(s)") + ", see " + Path.Combine(outDir, "result.txt"));
+            if (Application.isBatchMode) EditorApplication.Exit(problems.Count == 0 ? 0 : 1);
+        }
 
         static object Get(object o, string name)
         {
@@ -208,6 +277,47 @@ namespace Jianghu.EditorTools
                 Note("Scene switch: back outside " + !battle.Indoors + ", at the same spot with the purchase and the silver spent " + same + ", props " + battle.props.Count);
                 if (!same) problems.Add("scene: leaving the inn did not restore the valley with the party's new state (" + now + " vs " + savedState + ")");
                 Shot("N3-back-outside");
+                Next();
+                return;
+            }
+            // 戰後續玩：這一局用的是實際遊玩的規則（GameController.Awake 打開的 playOn、mercy、reactions）。
+            // 開戰、倒一個自己人、再把群匪清空：不該跳勝利畫面，而是回到自由行動並跳出戰後小結
+            if (step == 13)
+            {
+                if (since < 1.0f || playing) return;
+                bool real = battle.playOn && battle.mercy && battle.reactions && !battle.Away && battle.exploring && !battle.cleared;
+                battle.nerves = false;
+                Call(battle, "BeginCombat");
+                bool fought = !battle.exploring && battle.round > 0;
+                Unit fallen = null;
+                foreach (var u in battle.units) if (u.team == 0 && u.alive && u != battle.active) fallen = u;
+                if (fallen != null) Call(battle, "Damage", fallen, 999, false);
+                bool wentDown = fallen != null && fallen.down && !fallen.alive;
+                foreach (var u in battle.units) if (u.team == 1 && u.alive) Call(battle, "Damage", u, 9999, false);
+                int foesLeft = 0;
+                foreach (var u in battle.units) if (u.team == 1 && u.alive) foesLeft++;
+                playOnRules = real && fought && wentDown && foesLeft == 0 && battle.over == 0 && battle.cleared && battle.exploring && battle.round == 0
+                    && fallen.alive && !fallen.down && fallen.hp == 1 && fallen.wounds >= 1;
+                playOnNote = "real rules on " + real + ", combat began " + fought + ", a hero went down " + wentDown + ", foes left " + foesLeft + ", over " + battle.over
+                    + ", cleared " + battle.cleared + ", exploring " + battle.exploring + ", the fallen stands again with a wound " + (fallen != null && fallen.alive && fallen.wounds >= 1);
+                Call(gc, "Flush");
+                Next();
+                return;
+            }
+            if (step == 14)
+            {
+                // 等戰報播完（開戰後敵人的行動、倒下、扶起、小結）；播太久就當作卡住
+                if (since < 1.5f || (playing && since < 60f)) return;
+                var hudP = (Hud)Get(gc, "hud");
+                bool summary = !playing && hudP.SheetOpen && Get(gc, "sheet").ToString() == "Message";
+                Shot("6b-play-on");
+                Call(gc, "OnSheetPick", 1); // 返回遊戲
+                bool resumed = !hudP.SheetOpen && (bool)Get(gc, "MyTurn") && battle.exploring && battle.over == 0;
+                ShotWorld("6c-play-on-world", 1600, 900);
+                Note("Play-on in the valley: " + playOnNote + " => " + playOnRules + "; the after-battle summary is shown instead of the victory screen " + summary + ", closing it returns to free roam " + resumed);
+                if (!playOnRules) problems.Add("play-on: clearing the valley under the real rules should raise the fallen and return to free roam, not end the game");
+                if (!summary) problems.Add("play-on: the after-battle summary did not appear (still playing " + playing + ")");
+                if (!resumed) problems.Add("play-on: closing the summary should leave the party free to act");
                 Finish();
                 return;
             }
@@ -540,23 +650,7 @@ namespace Jianghu.EditorTools
                     if (battle.alerts == 0) problems.Add("foes never spotted any hero during the whole battle");
                     if (battle.over == -2) problems.Add("battle timed out: the two sides never finished the fight");
                     Shot("6-game-over");
-                    Battle.TrainingDefault = false; // 以下的情境測試要固定的數值：先不累積熟練度（熟練度自己有一組測試）
-                    AiScenarios();
-                    RuleScenarios();
-                    PropScenarios();
-                    MoveScenarios();
-                    GearScenarios();
-                    FxScenarios();
-                    ExploreScenarios();
-                    SaveScenarios();
-                    Props2Scenarios();
-                    Props3Scenarios();
-                    FoeScenarios();
-                    GrowthScenarios();
-                    MasteryScenarios();
-                    MapScenarios();
-                    CombatScenarios();
-                    Battle.TrainingDefault = true;
+                    RunScenarios(false); // 規則情境（清單見 Scenarios；規則快測跑的是同一份）
                     // 最後讀取開場時存的檔：整個場景會重建，下兩步檢查它
                     if (!(bool)CallR(gc, "LoadGame")) { problems.Add("load: LoadGame refused the save made at the start"); Finish(); break; }
                     step = 8; stepAt = Time.realtimeSinceStartup;
@@ -1270,9 +1364,27 @@ namespace Jianghu.EditorTools
                         cowed = fresh.fright > 0 && fresh.alive
                             && b.AdvReasons(fresh, Db.Saber, fresh.x, fresh.y, fresh.z, hero).Contains("膽寒");
                     }
+                    // 喝令失敗一次，同一個人就不再吃這一套：對寨主（難度最高）反覆喝令直到失敗一次，再確認不能指定、也使不出來
+                    int side3 = Orth(b, b.CellOf(boss));
+                    bool defied = false, refused = false;
+                    int shouts = 0;
+                    if (side3 >= 0)
+                    {
+                        Teleport(b, hero, side3); b.Observe();
+                        while (!defied && shouts++ < 300)
+                        {
+                            boss.defied = 0; boss.fright = 0; hero.actionLeft = true;
+                            b.UseSkill(hero, Db.Shout, boss, -1);
+                            defied = (boss.defied & (1 << hero.id)) != 0;
+                        }
+                        hero.actionLeft = true;
+                        refused = defied && boss.alive && !b.CanTarget(hero, Db.Shout, boss) && !b.UseSkill(hero, Db.Shout, boss, -1) && hero.actionLeft;
+                    }
                     Dump(b, log);
                     Note("Prop scenario shout: DC wounded bandit " + dcWeak + " / healthy bandit " + dcFresh + " / boss " + dcBoss + "; wounded bandit surrendered " + (used && yielded)
-                        + ", healthy bandit frightened " + cowed + ", a failed shout stops working on him " + shrugged + " (only checked if a failure occurred)");
+                        + ", healthy bandit frightened " + cowed + ", a failed shout stops working on him " + shrugged + " (only checked if a failure occurred)"
+                        + "; the chief defied a shout after " + shouts + " tries " + defied + " and cannot be shouted at again by the same hero " + refused);
+                    ExpectP(defied && refused, "a failed shout should stop working on the same foe for that hero");
                     ExpectP(dcWeak < dcFresh && dcFresh < dcBoss, "shout DC should be lowest for a wounded bandit and highest for the boss");
                     ExpectP(used && yielded, "a wounded bandit should surrender to a successful shout and leave the field");
                     ExpectP(cowed, "a healthy bandit should be frightened (attack disadvantage) by a successful shout");
@@ -2513,11 +2625,45 @@ namespace Jianghu.EditorTools
             bool cleared = stillFighting && felled && roams && calm;
             k.Drain();
 
+            // 最後一人不是被打倒，而是潰逃或投降：一樣算清空，回到自由行動（殺、降、逃都算）
+            bool routed = false, yielded = false;
+            int shoutsNeeded = 0;
+            for (int mode = 0; mode < 2; mode++)
+            {
+                var q = Scenario.Create("camp");
+                q.nerves = false;
+                q.Start();
+                Set(q, "moraleHalf", true); Set(q, "moraleBoss", true); // 士氣檢定當作已經擲過：留下的那個嘍囉才不會提前跑掉
+                Unit straggler = null, speaker = q.units[1];
+                foreach (var u in q.units) if (u.team == 1 && u.alive && !u.boss && straggler == null) straggler = u;
+                foreach (var u in q.units) if (u.team == 1 && u.alive && u != straggler) Call(q, "Damage", u, 9999, false);
+                int left = 0;
+                foreach (var u in q.units) if (u.team == 1 && u.alive) left++;
+                bool before = !q.exploring && q.round > 0 && straggler != null && straggler.alive && left == 1;
+                if (mode == 0) Call(q, "Rout", straggler, "鬥志全失，抱頭鼠竄", "潰逃");
+                else
+                {
+                    // 傷重的嘍囉被喝令成功就棄械投降：走真正的出招流程
+                    straggler.hp = 1;
+                    Teleport(q, straggler, Orth(q, q.CellOf(speaker)));
+                    while (straggler.alive && shoutsNeeded++ < 300) { straggler.defied = 0; speaker.actionLeft = true; q.UseSkill(speaker, Db.Shout, straggler, -1); }
+                }
+                bool after = before && !straggler.alive && straggler.fled && q.over == 0 && q.exploring && q.round == 0 && q.active != null && q.active.team == 0;
+                q.EndTurn();
+                after &= q.exploring && q.round == 0 && q.over == 0;
+                foreach (var u in q.units) if (u.team == 0) after &= u.knownCell < 0;
+                q.Drain();
+                if (mode == 0) routed = after; else yielded = after;
+            }
+            ExpectMp(routed, "when the last foe away from the main map routs, the field should return to free roam");
+            ExpectMp(yielded, "when the last foe away from the main map surrenders to a shout, the field should return to free roam");
+
             Note("Map scenario: definitions " + defs + "; rear camp built (palisade, gate, platforms, hall, 7 foes) " + built + ", walkable through the gate and up the steps " + paths
                 + "; party placed at a named entry " + moved + "; valley has the road out " + exit + ", arrived in the camp with the party and the valley in the atlas " + there
                 + ", back in the valley with its chest still open and the xp earned " + back + ", the camp remembers who fell " + again
                 + "; away from the main map a cleared field returns to free roam " + (fighting && cleared)
-                + " (combat began " + fighting + ", only the chief left " + stillFighting + ", felled by a skill in " + swings + " swings " + felled + ", free roam " + roams + ", stays calm after waiting " + calm + ")");
+                + " (combat began " + fighting + ", only the chief left " + stillFighting + ", felled by a skill in " + swings + " swings " + felled + ", free roam " + roams + ", stays calm after waiting " + calm + ")"
+                + "; the same when the last foe routs " + routed + " or surrenders to a shout " + yielded + " (" + shoutsNeeded + " shouts)");
             ExpectMp(defs && built && paths, "the rear camp should be a defined, walkable map");
             ExpectMp(moved, "PlaceParty should put the heroes at a named entry");
             ExpectMp(exit && there && back && again, "travelling between maps should keep each map's state and carry the party");
