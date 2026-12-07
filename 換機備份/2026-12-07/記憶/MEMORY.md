@@ -1,0 +1,3 @@
+- [江湖骰專案環境](jianghu-project-environment.md) — Unity 路徑、應用程式控制限制、自動試玩驗證方式
+- [江湖骰多 agent 協作包](jianghu-team-kit.md) — /team 留言板、授權清單、防護與留檔的位置與狀態
+- [江湖骰風格與工作方式](jianghu-style-and-workflow.md) — 武俠風格、自行反覆驗證、繁體中文
