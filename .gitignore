@@ -31,3 +31,10 @@
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# 多 agent 協作：執行期產生的檔案（留言板紀錄、鎖、無人值守旗標、安裝備份、個人權限設定）
+/.claude/board/log.jsonl
+/.claude/board/.lock
+/.claude/board/.unattended
+/.claude/**/*.bak-*
+/.claude/settings.local.json
