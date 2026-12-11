@@ -21,8 +21,23 @@
 | 事件插圖 | `assets/cg/<knot>.png`，例如 `act1_ch06.png` | 180×140 |
 | 動態圖層 | `assets/fx/<name>_<n>.png`（燭火、雪、落葉、劍光等逐格） | 依需要 |
 | 對話立繪 | `assets/portraits/<char>_<expr>.png`；char = yan_gui_m / yan_gui_f / shen_hanzhou / pei_jiuniang / lei_zhenyue / bai_zhiqiu / ye_tan / lu_qingshan / wen_xiaolou / xiao_zhengyuan；expr = calm/smile/angry/sad/surprised/thinking（燕歸加 sulk/hurt，沈寒舟加 drunk/draw） | 64×96 |
-| 過招角色 | `assets/sprites/duel/<id>_idle_<n>.png`、`_attack_<n>.png`、`_hurt.png`；id = disciple / 敵人 id（data/enemies.json） | 32×32 至 64×64，底部對齊 |
-| 地圖角色 | `assets/sprites/walk/yan_gui_<down\|up\|left\|right>_<n>.png` | 16×24，4 格 |
+| 角色小人（地圖與過招共用） | `assets/sprites/<id>.png` 一張 sprite sheet；id = disciple_m / disciple_f / shen_hanzhou / 其他 NPC 拼音 id / 敵人 id（data/enemies.json） | 每格 **32×32**（標準）；小型生物（如 poison_bug）可用 **16×16**；見下方「角色小人規格」 |
 | UI 元件 | `assets/ui/*.png`（九宮格框、按鈕三態、數值條、圖示） | 圖示 12×12 |
 
 每個資料夾附 `manifest.json`：列出檔案、尺寸、九宮格邊距（UI）、動畫幀率、錨點，供介面讀取。介面遇到缺檔時必須退回目前的程式繪製佔位圖，不可當掉。
+
+## 角色小人規格（2026-12 修訂，依使用者指定）
+RPG 像素小人採常見尺寸：**標準 32×32**，小型生物 16×16。地圖行走與過招畫面共用同一套小人，不另畫大尺寸過招角色。
+
+每個角色一張 sprite sheet，格子大小固定（32 或 16），列＝動作與方向，欄＝影格：
+
+| 列 | 內容 | 影格數 |
+|---|---|---|
+| 0–3 | 行走：下、左、右、上 | 4（站、跨左、站、跨右） |
+| 4–7 | 攻擊：下、左、右、上 | 4（起勢、出招、收招、回位） |
+| 8 | 受擊：下、左、右、上（各 1 格） | 4 |
+| 9 | 待機呼吸（面向下）＋倒地 | 3 + 1 |
+
+- 腳底對齊每格底邊往上 1 px；角色頭身比約 1:2（Q 版），32×32 內人形高約 28–30 px。
+- 過招畫面以左右兩向的攻擊／受擊列演出，玩家面右、敵人面左。
+- 每張 sheet 的 `manifest.json` 條目：`cell`（32 或 16）、`rows`（上表名稱）、`fps`（行走 6、攻擊 10）、`anchor`（腳底點）。
