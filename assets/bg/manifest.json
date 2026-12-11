@@ -1,0 +1,1379 @@
+{
+ "_doc": "場景背景（docs/dev/art_bg.md）。anchors 座標為原生像素 [x, y] 或 [x, y, w, h]。luts：調色盤置換表（只列有變動的色，色名 k=ink p=paper v=vermilion a=azurite g=gamboge w=wood b=bamboo s=skin d=dusk + 色階序號，對應 assets/palette/main48.json）；介面可對任一 *_day 圖套用對應 LUT 得到季節／夜晚版本（例如 duel_* 只有一張，需要季節感時套 <season>_day）。fx：建議疊加的動態圖層（assets/fx/manifest.json），name@anchor 表示蓋在該錨點。",
+ "palette": "assets/palette/main48.json",
+ "names": [
+  "k0",
+  "k1",
+  "k2",
+  "k3",
+  "k4",
+  "k5",
+  "k6",
+  "k7",
+  "p0",
+  "p1",
+  "p2",
+  "p3",
+  "p4",
+  "v0",
+  "v1",
+  "v2",
+  "v3",
+  "v4",
+  "a0",
+  "a1",
+  "a2",
+  "a3",
+  "a4",
+  "a5",
+  "g0",
+  "g1",
+  "g2",
+  "g3",
+  "g4",
+  "w0",
+  "w1",
+  "w2",
+  "w3",
+  "w4",
+  "w5",
+  "b0",
+  "b1",
+  "b2",
+  "b3",
+  "b4",
+  "s0",
+  "s1",
+  "s2",
+  "s3",
+  "s4",
+  "d0",
+  "d1",
+  "d2"
+ ],
+ "files": {
+  "inn_exterior_winter_day.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "inn_exterior",
+   "season": "winter",
+   "time": "day",
+   "inn_level": 1,
+   "lut": "winter_day",
+   "anchors": {
+    "ground_y": 107,
+    "door": [
+     60,
+     82,
+     25,
+     22
+    ],
+    "plaque_text": [
+     54,
+     79,
+     37,
+     4
+    ],
+    "lanterns": [
+     [
+      46,
+      77
+     ],
+     [
+      95,
+      77
+     ]
+    ],
+    "chimney_smoke": [
+     106,
+     18
+    ],
+    "guest_area": [
+     44,
+     110,
+     92,
+     26
+    ],
+    "facility_slots": [
+     [
+      138,
+      112
+     ],
+     [
+      150,
+      104
+     ],
+     [
+      6,
+      104
+     ],
+     [
+      24,
+      112
+     ],
+     [
+      118,
+      120
+     ]
+    ]
+   },
+   "fx": [
+    "snow_far",
+    "snow_near"
+   ]
+  },
+  "inn_exterior_winter_night.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "inn_exterior",
+   "season": "winter",
+   "time": "night",
+   "inn_level": 1,
+   "lut": "winter_night",
+   "anchors": {
+    "ground_y": 107,
+    "door": [
+     60,
+     82,
+     25,
+     22
+    ],
+    "plaque_text": [
+     54,
+     79,
+     37,
+     4
+    ],
+    "lanterns": [
+     [
+      46,
+      77
+     ],
+     [
+      95,
+      77
+     ]
+    ],
+    "chimney_smoke": [
+     106,
+     18
+    ],
+    "guest_area": [
+     44,
+     110,
+     92,
+     26
+    ],
+    "facility_slots": [
+     [
+      138,
+      112
+     ],
+     [
+      150,
+      104
+     ],
+     [
+      6,
+      104
+     ],
+     [
+      24,
+      112
+     ],
+     [
+      118,
+      120
+     ]
+    ]
+   },
+   "fx": [
+    "snow_far",
+    "snow_near",
+    "lantern@lanterns"
+   ]
+  },
+  "inn_exterior_spring_day.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "inn_exterior",
+   "season": "spring",
+   "time": "day",
+   "inn_level": 1,
+   "lut": "spring_day",
+   "anchors": {
+    "ground_y": 107,
+    "door": [
+     60,
+     82,
+     25,
+     22
+    ],
+    "plaque_text": [
+     54,
+     79,
+     37,
+     4
+    ],
+    "lanterns": [
+     [
+      46,
+      77
+     ],
+     [
+      95,
+      77
+     ]
+    ],
+    "chimney_smoke": [
+     106,
+     18
+    ],
+    "guest_area": [
+     44,
+     110,
+     92,
+     26
+    ],
+    "facility_slots": [
+     [
+      138,
+      112
+     ],
+     [
+      150,
+      104
+     ],
+     [
+      6,
+      104
+     ],
+     [
+      24,
+      112
+     ],
+     [
+      118,
+      120
+     ]
+    ]
+   },
+   "fx": []
+  },
+  "inn_exterior_spring_night.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "inn_exterior",
+   "season": "spring",
+   "time": "night",
+   "inn_level": 1,
+   "lut": "spring_night",
+   "anchors": {
+    "ground_y": 107,
+    "door": [
+     60,
+     82,
+     25,
+     22
+    ],
+    "plaque_text": [
+     54,
+     79,
+     37,
+     4
+    ],
+    "lanterns": [
+     [
+      46,
+      77
+     ],
+     [
+      95,
+      77
+     ]
+    ],
+    "chimney_smoke": [
+     106,
+     18
+    ],
+    "guest_area": [
+     44,
+     110,
+     92,
+     26
+    ],
+    "facility_slots": [
+     [
+      138,
+      112
+     ],
+     [
+      150,
+      104
+     ],
+     [
+      6,
+      104
+     ],
+     [
+      24,
+      112
+     ],
+     [
+      118,
+      120
+     ]
+    ]
+   },
+   "fx": [
+    "lantern@lanterns"
+   ]
+  },
+  "inn_exterior_summer_day.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "inn_exterior",
+   "season": "summer",
+   "time": "day",
+   "inn_level": 1,
+   "lut": "summer_day",
+   "anchors": {
+    "ground_y": 107,
+    "door": [
+     60,
+     82,
+     25,
+     22
+    ],
+    "plaque_text": [
+     54,
+     79,
+     37,
+     4
+    ],
+    "lanterns": [
+     [
+      46,
+      77
+     ],
+     [
+      95,
+      77
+     ]
+    ],
+    "chimney_smoke": [
+     106,
+     18
+    ],
+    "guest_area": [
+     44,
+     110,
+     92,
+     26
+    ],
+    "facility_slots": [
+     [
+      138,
+      112
+     ],
+     [
+      150,
+      104
+     ],
+     [
+      6,
+      104
+     ],
+     [
+      24,
+      112
+     ],
+     [
+      118,
+      120
+     ]
+    ]
+   },
+   "fx": []
+  },
+  "inn_exterior_summer_night.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "inn_exterior",
+   "season": "summer",
+   "time": "night",
+   "inn_level": 1,
+   "lut": "summer_night",
+   "anchors": {
+    "ground_y": 107,
+    "door": [
+     60,
+     82,
+     25,
+     22
+    ],
+    "plaque_text": [
+     54,
+     79,
+     37,
+     4
+    ],
+    "lanterns": [
+     [
+      46,
+      77
+     ],
+     [
+      95,
+      77
+     ]
+    ],
+    "chimney_smoke": [
+     106,
+     18
+    ],
+    "guest_area": [
+     44,
+     110,
+     92,
+     26
+    ],
+    "facility_slots": [
+     [
+      138,
+      112
+     ],
+     [
+      150,
+      104
+     ],
+     [
+      6,
+      104
+     ],
+     [
+      24,
+      112
+     ],
+     [
+      118,
+      120
+     ]
+    ]
+   },
+   "fx": [
+    "lantern@lanterns"
+   ]
+  },
+  "inn_exterior_autumn_day.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "inn_exterior",
+   "season": "autumn",
+   "time": "day",
+   "inn_level": 1,
+   "lut": "autumn_day",
+   "anchors": {
+    "ground_y": 107,
+    "door": [
+     60,
+     82,
+     25,
+     22
+    ],
+    "plaque_text": [
+     54,
+     79,
+     37,
+     4
+    ],
+    "lanterns": [
+     [
+      46,
+      77
+     ],
+     [
+      95,
+      77
+     ]
+    ],
+    "chimney_smoke": [
+     106,
+     18
+    ],
+    "guest_area": [
+     44,
+     110,
+     92,
+     26
+    ],
+    "facility_slots": [
+     [
+      138,
+      112
+     ],
+     [
+      150,
+      104
+     ],
+     [
+      6,
+      104
+     ],
+     [
+      24,
+      112
+     ],
+     [
+      118,
+      120
+     ]
+    ]
+   },
+   "fx": [
+    "leaves"
+   ]
+  },
+  "inn_exterior_autumn_night.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "inn_exterior",
+   "season": "autumn",
+   "time": "night",
+   "inn_level": 1,
+   "lut": "autumn_night",
+   "anchors": {
+    "ground_y": 107,
+    "door": [
+     60,
+     82,
+     25,
+     22
+    ],
+    "plaque_text": [
+     54,
+     79,
+     37,
+     4
+    ],
+    "lanterns": [
+     [
+      46,
+      77
+     ],
+     [
+      95,
+      77
+     ]
+    ],
+    "chimney_smoke": [
+     106,
+     18
+    ],
+    "guest_area": [
+     44,
+     110,
+     92,
+     26
+    ],
+    "facility_slots": [
+     [
+      138,
+      112
+     ],
+     [
+      150,
+      104
+     ],
+     [
+      6,
+      104
+     ],
+     [
+      24,
+      112
+     ],
+     [
+      118,
+      120
+     ]
+    ]
+   },
+   "fx": [
+    "leaves",
+    "lantern@lanterns"
+   ]
+  },
+  "inn_interior_day.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "inn_interior",
+   "time": "day",
+   "anchors": {
+    "floor_y": 84,
+    "stand_area": [
+     64,
+     100,
+     60,
+     34
+    ],
+    "candles": [
+     [
+      131,
+      56
+     ],
+     [
+      57,
+      89
+     ],
+     [
+      158,
+      97
+     ]
+    ],
+    "lantern": [
+     88,
+     20
+    ],
+    "counter": [
+     98,
+     64,
+     72,
+     37
+    ],
+    "stairs_top": [
+     27,
+     18
+    ],
+    "kitchen_door": [
+     76,
+     34,
+     24,
+     50
+    ]
+   },
+   "fx": []
+  },
+  "inn_interior_night.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "inn_interior",
+   "time": "night",
+   "anchors": {
+    "floor_y": 84,
+    "stand_area": [
+     64,
+     100,
+     60,
+     34
+    ],
+    "candles": [
+     [
+      131,
+      56
+     ],
+     [
+      57,
+      89
+     ],
+     [
+      158,
+      97
+     ]
+    ],
+    "lantern": [
+     88,
+     20
+    ],
+    "counter": [
+     98,
+     64,
+     72,
+     37
+    ],
+    "stairs_top": [
+     27,
+     18
+    ],
+    "kitchen_door": [
+     76,
+     34,
+     24,
+     50
+    ]
+   },
+   "fx": [
+    "candle@candles",
+    "lantern@lantern"
+   ]
+  },
+  "duel_desert.png": {
+   "size": [
+    180,
+    100
+   ],
+   "kind": "duel",
+   "terrain": "desert",
+   "horizon_y": 60,
+   "anchors": {
+    "stand_line_y": 80,
+    "far_stand_y": 64,
+    "clear_ground": [
+     56,
+     66,
+     68,
+     34
+    ]
+   },
+   "fx": [],
+   "time": "day"
+  },
+  "duel_river.png": {
+   "size": [
+    180,
+    100
+   ],
+   "kind": "duel",
+   "terrain": "river",
+   "horizon_y": 60,
+   "anchors": {
+    "stand_line_y": 80,
+    "far_stand_y": 64,
+    "clear_ground": [
+     56,
+     66,
+     68,
+     34
+    ]
+   },
+   "fx": [],
+   "time": "day"
+  },
+  "duel_town.png": {
+   "size": [
+    180,
+    100
+   ],
+   "kind": "duel",
+   "terrain": "town",
+   "horizon_y": 56,
+   "anchors": {
+    "stand_line_y": 80,
+    "far_stand_y": 64,
+    "clear_ground": [
+     56,
+     66,
+     68,
+     34
+    ]
+   },
+   "fx": [],
+   "time": "day"
+  },
+  "duel_mountain_road.png": {
+   "size": [
+    180,
+    100
+   ],
+   "kind": "duel",
+   "terrain": "mountain_road",
+   "horizon_y": 58,
+   "anchors": {
+    "stand_line_y": 80,
+    "far_stand_y": 64,
+    "clear_ground": [
+     56,
+     66,
+     68,
+     34
+    ]
+   },
+   "fx": [],
+   "time": "day"
+  },
+  "duel_ruins.png": {
+   "size": [
+    180,
+    100
+   ],
+   "kind": "duel",
+   "terrain": "ruins",
+   "horizon_y": 58,
+   "anchors": {
+    "stand_line_y": 80,
+    "far_stand_y": 64,
+    "clear_ground": [
+     56,
+     66,
+     68,
+     34
+    ]
+   },
+   "fx": [],
+   "time": "dusk"
+  },
+  "duel_canyon.png": {
+   "size": [
+    180,
+    100
+   ],
+   "kind": "duel",
+   "terrain": "canyon",
+   "horizon_y": 60,
+   "anchors": {
+    "stand_line_y": 80,
+    "far_stand_y": 64,
+    "clear_ground": [
+     56,
+     66,
+     68,
+     34
+    ]
+   },
+   "fx": [],
+   "time": "dusk"
+  },
+  "duel_inn.png": {
+   "size": [
+    180,
+    100
+   ],
+   "kind": "duel",
+   "terrain": "inn",
+   "horizon_y": 56,
+   "anchors": {
+    "stand_line_y": 80,
+    "far_stand_y": 64,
+    "clear_ground": [
+     56,
+     66,
+     68,
+     34
+    ]
+   },
+   "fx": [
+    "lantern@[[46,22],[126,22]]"
+   ],
+   "time": "night"
+  },
+  "title.png": {
+   "size": [
+    180,
+    320
+   ],
+   "kind": "title",
+   "anchors": {
+    "title_safe": [
+     0,
+     0,
+     180,
+     110
+    ],
+    "menu_safe": [
+     0,
+     262,
+     180,
+     58
+    ],
+    "moon": [
+     54,
+     132
+    ],
+    "inn_lights": [
+     96,
+     222,
+     32,
+     15
+    ]
+   },
+   "fx": [
+    "snow_far"
+   ]
+  },
+  "loc_huangsha_ridge.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "location",
+   "location_id": "huangsha_ridge"
+  },
+  "loc_laohe_bend.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "location",
+   "location_id": "laohe_bend"
+  },
+  "loc_liuquan_town.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "location",
+   "location_id": "liuquan_town"
+  },
+  "loc_tujiu_fort.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "location",
+   "location_id": "tujiu_fort"
+  },
+  "loc_qili_beacon.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "location",
+   "location_id": "qili_beacon"
+  },
+  "loc_yanmen_pass.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "location",
+   "location_id": "yanmen_pass"
+  },
+  "loc_xiliang_city.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "location",
+   "location_id": "xiliang_city"
+  },
+  "loc_nameless_temple.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "location",
+   "location_id": "nameless_temple"
+  },
+  "loc_chiya_valley.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "location",
+   "location_id": "chiya_valley"
+  },
+  "loc_baicao_valley.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "location",
+   "location_id": "baicao_valley"
+  },
+  "loc_zhongzhou_road.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "location",
+   "location_id": "zhongzhou_road"
+  },
+  "loc_tianji_ruins.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "location",
+   "location_id": "tianji_ruins"
+  },
+  "loc_mingjian_terrace.png": {
+   "size": [
+    180,
+    140
+   ],
+   "kind": "location",
+   "location_id": "mingjian_terrace"
+  }
+ },
+ "luts": {
+  "winter_day": {
+   "p2": "p3",
+   "w5": "p1",
+   "b2": "k4",
+   "b3": "k5",
+   "b4": "k6"
+  },
+  "winter_night": {
+   "k1": "k0",
+   "k2": "k1",
+   "k3": "k1",
+   "k4": "k2",
+   "k5": "k3",
+   "k6": "k4",
+   "k7": "a3",
+   "p0": "k1",
+   "p1": "k2",
+   "p2": "a3",
+   "p3": "a3",
+   "p4": "a4",
+   "v0": "k0",
+   "v1": "v0",
+   "v2": "v1",
+   "v3": "v1",
+   "v4": "v2",
+   "a0": "k0",
+   "a1": "a0",
+   "a2": "a1",
+   "a3": "a2",
+   "a4": "a3",
+   "a5": "a4",
+   "g0": "w0",
+   "g1": "w1",
+   "g2": "w2",
+   "g3": "d1",
+   "g4": "d2",
+   "w0": "k0",
+   "w1": "k0",
+   "w2": "w0",
+   "w3": "w1",
+   "w4": "d0",
+   "w5": "k2",
+   "b0": "k0",
+   "b1": "a0",
+   "b2": "k2",
+   "b3": "k3",
+   "b4": "k4",
+   "s0": "w0",
+   "s1": "w1",
+   "s2": "d0",
+   "s3": "d1",
+   "s4": "d2",
+   "d0": "k1",
+   "d1": "d0",
+   "d2": "d1"
+  },
+  "spring_day": {},
+  "spring_night": {
+   "k1": "k0",
+   "k2": "k1",
+   "k3": "k1",
+   "k4": "k2",
+   "k5": "k3",
+   "k6": "k4",
+   "k7": "a2",
+   "p0": "k1",
+   "p1": "k2",
+   "p2": "k3",
+   "p3": "a2",
+   "p4": "a3",
+   "v0": "k0",
+   "v1": "v0",
+   "v2": "v1",
+   "v3": "v1",
+   "v4": "v2",
+   "a0": "k0",
+   "a1": "a0",
+   "a2": "a1",
+   "a3": "a2",
+   "a4": "a2",
+   "a5": "a3",
+   "g0": "w0",
+   "g1": "w1",
+   "g2": "w2",
+   "g3": "d1",
+   "g4": "d2",
+   "w0": "k0",
+   "w1": "k0",
+   "w2": "w0",
+   "w3": "w1",
+   "w4": "d0",
+   "w5": "d1",
+   "b0": "k0",
+   "b1": "a0",
+   "b2": "b0",
+   "b3": "b1",
+   "b4": "b2",
+   "s0": "w0",
+   "s1": "w1",
+   "s2": "d0",
+   "s3": "d1",
+   "s4": "d2",
+   "d0": "k1",
+   "d1": "d0",
+   "d2": "d1"
+  },
+  "summer_day": {
+   "k6": "p1",
+   "k7": "p3",
+   "b1": "b2",
+   "b2": "b3"
+  },
+  "summer_night": {
+   "k1": "k0",
+   "k2": "k1",
+   "k3": "k1",
+   "k4": "d0",
+   "k5": "d1",
+   "k6": "d0",
+   "k7": "d1",
+   "p0": "k1",
+   "p1": "d0",
+   "p2": "d1",
+   "p3": "d1",
+   "p4": "a4",
+   "v0": "k0",
+   "v1": "v0",
+   "v2": "v1",
+   "v3": "v1",
+   "v4": "v2",
+   "a0": "k0",
+   "a1": "a0",
+   "a2": "a1",
+   "a3": "a2",
+   "a4": "d1",
+   "a5": "a4",
+   "g0": "w0",
+   "g1": "w1",
+   "g2": "w2",
+   "g3": "d1",
+   "g4": "d2",
+   "w0": "k0",
+   "w1": "k0",
+   "w2": "w0",
+   "w3": "w1",
+   "w4": "d0",
+   "w5": "d1",
+   "b0": "k0",
+   "b1": "b0",
+   "b2": "b1",
+   "b3": "b1",
+   "b4": "b2",
+   "s0": "w0",
+   "s1": "w1",
+   "s2": "d0",
+   "s3": "d1",
+   "s4": "d2",
+   "d0": "k1",
+   "d1": "d0",
+   "d2": "d1"
+  },
+  "autumn_day": {
+   "k7": "p2",
+   "a5": "k7",
+   "b1": "w2",
+   "b2": "w3",
+   "b3": "g2",
+   "b4": "g3"
+  },
+  "autumn_night": {
+   "k1": "k0",
+   "k2": "k1",
+   "k3": "k1",
+   "k4": "k2",
+   "k5": "d0",
+   "k6": "k4",
+   "k7": "d0",
+   "p0": "k1",
+   "p1": "k2",
+   "p2": "d0",
+   "p3": "a3",
+   "p4": "a4",
+   "v0": "k0",
+   "v1": "v0",
+   "v2": "v1",
+   "v3": "v1",
+   "v4": "v2",
+   "a0": "k0",
+   "a1": "a0",
+   "a2": "a1",
+   "a3": "a2",
+   "a4": "a3",
+   "a5": "a3",
+   "g0": "w0",
+   "g1": "w1",
+   "g2": "w2",
+   "g3": "d1",
+   "g4": "d2",
+   "w0": "k0",
+   "w1": "k0",
+   "w2": "w0",
+   "w3": "w1",
+   "w4": "d0",
+   "w5": "d1",
+   "b0": "k0",
+   "b1": "w0",
+   "b2": "w1",
+   "b3": "w2",
+   "b4": "d1",
+   "s0": "w0",
+   "s1": "w1",
+   "s2": "d0",
+   "s3": "d1",
+   "s4": "d2",
+   "d0": "k1",
+   "d1": "d0",
+   "d2": "d1"
+  },
+  "lamp": {
+   "k1": "w0",
+   "k2": "w1",
+   "k3": "w1",
+   "k4": "w2",
+   "k5": "w3",
+   "k6": "w4",
+   "k7": "p1",
+   "p0": "w3",
+   "p1": "w4",
+   "p2": "p1",
+   "p3": "p2",
+   "p4": "p3",
+   "a0": "k0",
+   "a1": "w0",
+   "a2": "w1",
+   "a3": "w2",
+   "a4": "w3",
+   "a5": "p1",
+   "g0": "w1",
+   "g1": "g0",
+   "g2": "g1",
+   "g3": "g2",
+   "g4": "g3",
+   "w0": "k0",
+   "w1": "w0",
+   "w2": "w1",
+   "w3": "w2",
+   "w4": "w3",
+   "w5": "w4",
+   "b0": "k0",
+   "b1": "w0",
+   "b2": "w1",
+   "b3": "g0",
+   "b4": "g1",
+   "s0": "w1",
+   "s1": "w2",
+   "s2": "s1",
+   "s3": "s2",
+   "s4": "s3",
+   "d0": "w0",
+   "d1": "w1",
+   "d2": "w2"
+  },
+  "lamp_dim": {
+   "k1": "w0",
+   "k2": "w0",
+   "k3": "w0",
+   "k4": "w1",
+   "k5": "w2",
+   "k6": "w3",
+   "k7": "p0",
+   "p0": "w2",
+   "p1": "w3",
+   "p2": "p0",
+   "p3": "p1",
+   "p4": "p2",
+   "v1": "v0",
+   "v2": "v1",
+   "v3": "v2",
+   "v4": "v3",
+   "a0": "k0",
+   "a1": "w0",
+   "a2": "w0",
+   "a3": "w1",
+   "a4": "w2",
+   "a5": "p0",
+   "g0": "w0",
+   "g1": "g0",
+   "g2": "g0",
+   "g3": "g1",
+   "g4": "g2",
+   "w0": "k0",
+   "w1": "w0",
+   "w2": "w0",
+   "w3": "w1",
+   "w4": "w2",
+   "w5": "w3",
+   "b0": "k0",
+   "b1": "w0",
+   "b2": "w0",
+   "b3": "g0",
+   "b4": "g0",
+   "s0": "w0",
+   "s1": "w1",
+   "s2": "s0",
+   "s3": "s1",
+   "s4": "s2",
+   "d0": "w0",
+   "d1": "w0",
+   "d2": "w1"
+  },
+  "indoor_night": {
+   "k1": "k0",
+   "k2": "k0",
+   "k3": "k1",
+   "k4": "k1",
+   "k5": "k2",
+   "k6": "k3",
+   "k7": "k4",
+   "p0": "w1",
+   "p1": "d0",
+   "p2": "d1",
+   "p3": "d1",
+   "p4": "d2",
+   "v0": "k0",
+   "v1": "v0",
+   "v2": "v0",
+   "v3": "v1",
+   "v4": "v2",
+   "a0": "k0",
+   "a1": "a0",
+   "a2": "a0",
+   "a3": "a1",
+   "a4": "a1",
+   "a5": "a2",
+   "g0": "w0",
+   "g1": "w1",
+   "g2": "w2",
+   "g3": "w2",
+   "g4": "w3",
+   "w0": "k0",
+   "w1": "k0",
+   "w2": "w0",
+   "w3": "w1",
+   "w4": "w1",
+   "w5": "w2",
+   "b0": "k0",
+   "b1": "k0",
+   "b2": "b0",
+   "b3": "b0",
+   "b4": "b1",
+   "s0": "w0",
+   "s1": "w1",
+   "s2": "w1",
+   "s3": "w2",
+   "s4": "w3",
+   "d0": "k0",
+   "d1": "d0",
+   "d2": "d1"
+  }
+ }
+}

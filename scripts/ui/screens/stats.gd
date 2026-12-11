@@ -1,6 +1,8 @@
 ## 徒弟狀態：資質、狀態、關係（只顯示階段名稱）、性格主傾向、武學與招式欄。
 extends "res://scripts/ui/screens/screen_base.gd"
 
+const Art = preload("res://scripts/ui/art.gd")
+
 
 func build() -> void:
 	var st = session.state
@@ -10,18 +12,33 @@ func build() -> void:
 	var dom: Array = []
 	for t in st.dominant_traits:
 		dom.append(UI.TRAIT_NAMES.get(t, t))
-	list.add_child(UI.label("%s　%s" % [session.disciple_name, session.growth.data["opening_profiles"].get(st.profile_id, {}).get("name", "")], "", true))
-	list.add_child(UI.label("性格：%s　方針：%s" % ["、".join(dom) if not dom.is_empty() else "未定", pol]))
+	# 立繪（有圖時）＋名字、性格、方針、心境
+	var top := UI.hbox(4)
+	list.add_child(top)
+	var por := UI.image(Art.portrait("disciple", "calm"))
+	if por != null:
+		var frame := UI.panel("PanelSand")
+		frame.add_child(por)
+		top.add_child(frame)
+	var info := UI.vbox(1)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(info)
+	info.add_child(UI.label(session.disciple_name, "LabelTitle"))
+	info.add_child(UI.label(session.growth.data["opening_profiles"].get(st.profile_id, {}).get("name", ""), "LabelMuted", true))
+	info.add_child(UI.label("性格：%s" % ("、".join(dom) if not dom.is_empty() else "未定")))
+	info.add_child(UI.label("方針：%s" % pol))
+	info.add_child(UI.icon_label("mood", "心境：%s" % UI.band_name(session.growth.data["mood_bands"], float(st.get_value("state.mood")))))
 
 	var ap := UI.panel()
 	list.add_child(ap)
 	var av := UI.vbox(1)
 	ap.add_child(av)
 	for a in UI.ATTR_IDS:
-		av.add_child(UI.bar(UI.ATTR_NAMES[a], float(st.get_value("attr." + a)), 100, UI.C("azure")))
-	av.add_child(UI.bar("氣血", float(st.get_value("state.hp")), 100, UI.C("vermilion")))
-	av.add_child(UI.bar("疲勞", float(st.get_value("state.fatigue")), 100, UI.C("stone")))
-	av.add_child(UI.label("心境：%s" % UI.band_name(session.growth.data["mood_bands"], float(st.get_value("state.mood")))))
+		av.add_child(UI.icon_bar("attr_" + a, UI.ATTR_NAMES[a], float(st.get_value("attr." + a)), 100, UI.C("azure")))
+	var hp = UI.bar("氣血", float(st.get_value("state.hp")), 100, UI.C("vermilion"))
+	hp.label_width = 39
+	av.add_child(hp)
+	av.add_child(UI.icon_bar("fatigue", "疲勞", float(st.get_value("state.fatigue")), 100, UI.C("stone")))
 
 	list.add_child(UI.label("關係", "LabelMuted"))
 	var rp := UI.panel()

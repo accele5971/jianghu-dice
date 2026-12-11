@@ -1,17 +1,20 @@
 # 介面與遊戲流程 開發筆記
 
-負責檔案：`scenes/`、`scripts/ui/`、`scripts/game/`、`assets/`、`tests/ui/`、本檔。core（`scripts/core/`）、`data/`、`ink/` 未修改；core 缺的東西以 `scripts/game/` 的薄轉接層處理，問題列在下方「core 介面問題」。
+負責檔案：`scenes/`、`scripts/ui/`、`scripts/game/`、`assets/ui/`、`assets/theme/`、`assets/fonts/`、`tools/art/ui_*.py`、`tests/ui/`、本檔。其他美術資料夾（`assets/bg`、`cg`、`fx`、`portraits`、`sprites`、`cutin`）由各自的美術負責，介面只依合約檔名讀取。core（`scripts/core/`）、`data/`、`ink/` 未修改；core 缺的東西以 `scripts/game/` 的薄轉接層處理，問題列在下方「core 介面問題」。
 
 ## 執行
 
 | 目的 | 指令 |
 |---|---|
 | 玩遊戲 | `godot --path .`（視窗 540×960，原生 180×320 整數 3 倍） |
-| 全部測試 | `godot --headless --path . -s res://tests/run_tests.gd`（205 個，含本模組 12 個） |
+| 全部測試 | `godot --headless --path . -s res://tests/run_tests.gd`（212 個，含本模組 19 個） |
 | 只跑本模組 | `godot --headless --path . -s res://tests/run_tests.gd -- tests/ui` |
 | 透過真正介面自動玩 N 個月 | `godot --headless --path . -- --robot=7`（含工作執行緒的過招與闖蕩，印出摘要） |
 | 截圖 | `xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility -- --shots` → `docs/dev/screens/*.png`（540×960） |
-| 重新產生主題 | `godot --headless --path . -s res://scripts/ui/theme_builder.gd` → `assets/theme/main_theme.tres` |
+| 快速預覽（不跑流程） | `xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility -- --preview --out=<資料夾>` → `p_title`、`p_hub`、`p_hub_night`、`p_dialogue`、`p_duel`、`p_cutin`… |
+| 產生介面美術 | `python3 tools/art/ui_frames.py && python3 tools/art/ui_icons.py && python3 tools/art/ui_cutin.py` → `assets/ui/*.png` ＋ `assets/ui/manifest.json`；檢查 `python3 tools/art/check_palette.py assets/ui` |
+| 匯入新圖 | `godot --headless --path . --import`（加了 PNG 之後；沒匯入時 Art 會退回 `Image.load_from_file`） |
+| 重新產生主題 | `godot --headless --path . -s res://scripts/ui/theme_builder.gd` → `assets/theme/main_theme.tres`（先產生介面美術） |
 
 存檔：`user://save_slot1.json`（單一欄位；每週結束自動存，主畫面可手動存）。只在週與週之間存檔。
 
@@ -43,21 +46,78 @@
 | `scripts/game/game_session.gd` | 持有 GameState、Calendar、Schedule、Growth、Inn、EventScheduler、Story（InkBridge）、Expedition、MartialArts／Combat。開局、存讀檔、週循環（`begin_week` / `run_slot` / `end_week`）、`preview_plan`、事件播放、過招（`create_duel` 互動、`auto_fight` 自動）、月底闖蕩（`auto_month_end`）、武學與招式欄。三個可替換 Callable：`fight_handler`、`event_handler`、`month_end_handler`（預設自動版，測試用） |
 | `scripts/game/blocking_bridge.gd` | 把 core 的同步回呼接到非同步介面：同步呼叫放到工作執行緒（`run`），需要介面時 `ask()` 阻塞、主執行緒 `answer()` |
 | `scripts/ui/main.gd` | 主控與流程；三層：`screen_root`、`overlay_root`（過招、闖蕩、帳本、考校）、`dialogue` |
-| `scripts/ui/dialogue_box.gd` | 文字框：名牌、每畫面 3 行（ink_bridge 已切好）、點擊繼續、選項 |
+| `scripts/ui/dialogue_box.gd` | 文字框：立繪（64×96）、角色色名牌、每畫面 3 行（ink_bridge 已切好）、閃爍 ▼ 游標、點擊繼續、選項（高亮框＋▶，上下鍵）、章節插圖（CG） |
 | `scripts/ui/screens/*.gd` + `scenes/screens/*.tscn` | 標題、主畫面、日程、過招、地圖／闖蕩、客棧、狀態、考校；共用 `screen_base.gd`，以 `done` 訊號回報 |
-| `scripts/ui/widgets/` | `stat_bar`（數值條）、`inn_view`（客棧外觀暫代圖）、`duel_view`（過招暫代圖） |
+| `scripts/ui/widgets/` | `stat_bar`（圖示＋9-slice 數值條）、`hub_scene`（客棧外景＋特效＋走動的徒弟）、`bg_view`（背景裁切＋特效）、`loc_view`（地點插圖）、`duel_view`（過招場景、精靈圖、震動、劍光）、`cutin_player`（招式特寫）、`sprite_sheet`（RPG 精靈表）、`bg_fx`（背景特效層與季節 LUT）、`inn_view`（缺圖時的客棧暫代圖） |
+| `scripts/ui/art.gd` | 依合約檔名載入美術：`tex`、`frames`、`ui`、`icon`、`portrait`、`nameplate`、`sheet`、`cutin`；讀不到回傳 null（呼叫端各自退回） |
+| `scripts/ui/cutin_rules.gd` | 招式 cut-in 觸發判定（純函式，測試直接呼叫） |
+| `scripts/ui/settings.gd` | 介面設定 `user://settings.cfg`（`[duel] cutin`） |
 | `scripts/ui/ui_kit.gd` | 元件工廠、顯示名稱、`C(色名)` 讀調色盤 |
-| `scripts/ui/theme_builder.gd` → `assets/theme/main_theme.tres` | 唯一的主題：8 色調色盤（型別 `Palette`：ink、night、stone、paper、sand、vermilion、azure、gamboge）、字型、按鈕／面板樣式與變體（`ButtonMain`、`ButtonCard`、`PanelDark`、`PanelSand`、`LabelMuted`、`LabelAccent`、`LabelTitle`…） |
+| `scripts/ui/theme_builder.gd` → `assets/theme/main_theme.tres` | 唯一的主題：48 色調色盤（型別 `Palette`：`ink0`…`dusk*` 全部 48 色，另有舊名別名 ink、night、stone、paper、sand、vermilion、azure、gamboge）、字型、StyleBoxTexture 9-slice（`assets/ui/manifest.json` 的 margin／content；花紋邊一律 TILE 不拉伸；缺圖退回 StyleBoxFlat）。變體：`ButtonMain`（朱印）、`ButtonWood`、`ButtonCard`、`ButtonChoice`、`PanelDark`、`PanelSand`、`PanelWood`、`PanelDialogue`、`PanelSel`、`LabelLight`、`LabelMuted`、`LabelAccent`、`LabelGold`、`LabelTitle`／`LabelHeader`（16 px）… |
 | `scripts/ui/screenshot_driver.gd` | `--shots` 截圖與 `--robot` 自動操作 |
-| `assets/fonts/` | Cubic 11（俐方體11號）＋ `OFL.txt` ＋原始 README |
+| `assets/fonts/` | Cubic 11（俐方體11號）＋ `OFL.txt` ＋原始 README；Unifont 16 px 子集＋ `Unifont_OFL.txt` |
 
 執行緒安全：工作執行緒在 `ask()` 等待時只有主執行緒動 GameState；主執行緒在 `run()` 期間只 `await`。Ink（inkgd 需要場景樹節點）一律在主執行緒執行。
 
 ## 字型
 
-Cubic 11（俐方體11號）v1.451，取自 `raw.githubusercontent.com/ACh-K/Cubic-11/main/fonts/ttf/Cubic_11.ttf`（GitHub API 與 Releases 頁面在此環境被擋，raw 可用）。`OFL.txt` 確認為 **SIL Open Font License 1.1**（基於 M+ BITMAP FONTS / M+ gothic 12r，皆可商用）；README 註明「Cubic」「俐方體」為保留名稱（未修改字型，可沿用原名）、不得單獨販售字型、發行時須附 OFL.txt。匯入設定：關閉反鋸齒、hinting、次像素定位；正文 12 px、標題 24 px（整數倍）。
+Cubic 11（俐方體11號）v1.451，取自 `raw.githubusercontent.com/ACh-K/Cubic-11/main/fonts/ttf/Cubic_11.ttf`（GitHub API 與 Releases 頁面在此環境被擋，raw 可用）。`OFL.txt` 確認為 **SIL Open Font License 1.1**（基於 M+ BITMAP FONTS / M+ gothic 12r，皆可商用）；README 註明「Cubic」「俐方體」為保留名稱（未修改字型，可沿用原名）、不得單獨販售字型、發行時須附 OFL.txt。匯入設定：關閉反鋸齒、hinting、次像素定位；正文 12 px。
+
+標題 16 px：GNU Unifont 15.0.01（npm `@fontpkg/unifont`），雙授權，本專案依 **SIL OFL 1.1** 使用，未宣告保留字型名稱。以 pyftsubset 取子集（CJK 統一表意文字、全形、標點等，未改字形）→ `Unifont_16_subset.ttf`，授權與修改說明見 `Unifont_OFL.txt`。只用於 `LabelTitle`／`LabelHeader`、招式特寫的招式名。
 
 字型缺字（目前以系統字型代替）：`攥`（enemies.json）、`趔`、`趄`（martial_arts.json）、`啐`（ink 第 6 章）。UI 本身已避開缺字符號（✓ ▶ ✕ 改為 ● ×）。
+
+## 美術（介面 48 色重繪）
+
+所有介面圖由 `tools/art/ui_*.py` 以 `assets/palette/main48.json` 產生（ASCII 範本＋自動 sel-out 外框，光源左上），輸出 `assets/ui/`：
+- 外框（9-slice，常態／hover／按下／停用）：宣紙面板（墨暈邊＋角飾）、舊紙、墨色、木框（客棧畫面，銅角）、對話框（雲紋角＋朱點）；按鈕一般／朱印主按鈕／木牌／卡片；選項高亮框（藤黃底＋朱色角括）與 ▶ 標記。
+- 數值條：`bar_frame` ＋ 雙色調帶高光的 `bar_fill_{red,blue,gold,grey,green,teal}`（2 px 寬，TILE）。
+- 名牌：`nameplate_<角色>`，用各角色代表色；文字色寫在 manifest（`text`）。
+- 12×12 圖示：6 資質、銀兩、疲勞、心境、四季、11 種活動。
+- 游標：`cursor_0/1`（閃爍並上下跳 1 px 的 ▼）。
+- Cut-in：`cutin_band_0..3`（180×56 水墨帶刷入）、`cutin_speed_*`、`cutin_ink_*`、16×16 `seal_{gang,rou,kuai,ke,yuanman}`、`dim_checker`（2×2 棋盤，取代半透明壓暗）。
+- `bg_paper`（宣紙紋 32×32 平鋪）、`sep_brush`、捲軸。
+
+像素規則：原生 180×320、整數倍、最近鄰；所有圖都以 1× 原生大小繪製，不縮放（裁切代替縮放）。不用半透明疊色（壓暗用棋盤抖色、受擊閃白用剪影、季節用調色盤 LUT），畫面上不出現色盤外的顏色。
+
+## 美術整合（合約檔名）與缺檔退回
+
+`scripts/ui/art.gd` 先讀匯入資源（`res://`），沒有就 `Image.load_from_file`；讀不到回傳 null。每個畫面在有圖／沒圖兩種情況都能建立（`tests/ui/test_art.gd`）。
+
+| 位置 | 讀取 | 沒有圖時 |
+|---|---|---|
+| 標題 | `bg/title.png`（＋ `snow_*` 特效）、直式金字匾額 | 文字標題＋冬夜客棧外景（或暫代圖） |
+| 主畫面 | `bg/inn_exterior_<season>_<day\|night>.png`，manifest 的 `fx`（`snow_far/near`、`leaves`、`lantern@錨點`）；夜景窗光以調色盤循環 shader 閃動；徒弟用 `sprites/disciple_m.png` 走路列在 `anchors.guest_area` 內走動、停下、待機 | `inn_view` 暫代圖；缺特效 manifest 時依季節退回雪／落葉 |
+| 文字框 | `portraits/<char>_<expr>.png`（64×96，缺表情退回 `calm`）、`nameplate_<char>`；說話者 id 對應：`disciple`→`yan_gui_m`、`master`→`shen_hanzhou` | 無立繪則名牌靠左、文字框滿寬；無名牌圖用 `PanelDark` |
+| 章節插圖 | `cg/<chapter knot>.png`（目前 `act1_ch06`，章節開始時顯示，180×140，下方墨色底）；過招後恢復 | 不顯示 |
+| 過招 | `bg/duel_<terrain>.png`（地點 terrain，客棧內為 `duel_inn`），非客棧依季節套 `bg/manifest.json` 的 `luts.<season>_day`；`sprites/<id>.png`：玩家朝右、對手朝左，待機、攻擊列（突進）、受擊列＋剪影閃白、倒地；頭上名字＋氣血條；受擊震動；克制時閃光＋「剋」印＋劍光（`fx/slash_*`，對手版翻轉；無圖則程式繪製弧光）；決勝定格 0.5 秒 | 地形色塊背景、暫代人形 |
+| 地圖／闖蕩 | `bg/loc_<id>.png` 裁中央；路段畫面徒弟沿走路列走動 | 不顯示插圖 |
+| 客棧經營／帳本 | `bg/inn_interior_<day\|night>.png` 裁 176×96 | 不顯示 |
+| 招式特寫 | `cutin/<id>.png`（120×48，對手版水平翻轉） | 只有水墨帶＋招式名 |
+
+精靈表（`assets/sprites/manifest.json`）：格子 32×32（小動物 16×16，缺欄位時以圖高 / 10 推算），列 0–3 走路下左右上、4–7 攻擊、8 受擊、9 待機＋倒地；fps 與腳底錨點取自 manifest（預設 cell/2, cell−1）。
+
+## 日夜規則（主畫面）
+
+`hub.gd` 的 `is_night(week, playing)`：每月第 1–3 週白天、第 4 週（月底）夜景；排完日程、本週進行中（時段結果、事件、週末結算）一律夜景，表示「一天結束」。客棧內景：月底帳本與第 4 週用夜景。過招背景只用白天版加季節 LUT（客棧內不套）。
+
+## 招式 Cut-in
+
+`cutin_rules.gd` 由每回合的戰鬥結果推導（不改 core）：
+- 完整（約 1.0 秒）：玩家出變招（招式 `variant`）；頭目出絕招（`signature`，資料沒有時以頭目威力最高的招代替）；頭目過半換招（`boss_shifted` 由 false 變 true）。
+- 圓滿（約 1.2 秒，加圓滿印）：武學 tier 達圓滿後的首次實戰，每份存檔每門一次（`game_session.cutin_yuanman_seen` 進存檔）。
+- 短演出（一律播）：克制成功閃光＋剋印約 0.4 秒；決勝一擊或點到為止定格＋劍光殘影約 0.5 秒。
+- 演出：壓暗 → 水墨帶斜向刷入 → 特寫滑入 → 16 px 招式名＋類別印 → 停留 → 刷出；點擊或確認鍵跳過。
+- 設定：標題畫面「招式特寫」按鈕循環 每場首次（預設）／全部／關閉，存在 `user://settings.cfg` 的 `[duel] cutin`，與存檔分開；只影響完整 cut-in。
+
+## 美術 API 缺口
+
+1. **表情**：ink_bridge 的 screen 步驟沒有表情欄位；介面讀 `step.expression` 或 `expr:<名>` 標籤（有就用），否則一律 `calm`。
+2. **絕招**：招式資料沒有 `signature` 欄位，暫以頭目威力最高的招代替。
+3. **頭目換招**：只能從 `Combat.boss_shifted` 的變化推測，沒有事件或回傳欄位。
+4. **性別**：沒有命名與性別選擇，固定用 `disciple_m`／`yan_gui_m`（`_f` 已就緒）。
+5. **說話者 id**：Ink 的 `disciple`、`master` 與美術的角色 id 不同，介面以對照表轉換；未來的新說話者要加進 `Art.SPEAKER_CHAR`。
+6. 每行字數問題（core 介面問題 7）仍在；文字框依 6 行設計。
 
 ## 假設
 
@@ -91,8 +151,8 @@ Cubic 11（俐方體11號）v1.451，取自 `raw.githubusercontent.com/ACh-K/Cub
 
 ## 尚未製作
 
-招式欄編輯、命名與性別、結局判定與圖鑑、存檔欄位選擇與「季末前回溯」、書肆／黑市購買、同行者對話、BGM 與音效、正式像素美術（目前全部是 8 色平塗暫代圖）。
+招式欄編輯、命名與性別、結局判定與圖鑑、存檔欄位選擇與「季末前回溯」、書肆／黑市購買、同行者對話、BGM 與音效。尚未交付的美術（缺檔時自動退回）：夜曇、白芷秋、陸青衫、溫小樓、蕭正元的立繪，多數敵人精靈圖（目前有 bandit_chief、horse_bandit、thug、drunkard、sand_wolf），act1_ch06 以外的 CG，其他角色的 cut-in 特寫。
 
 ## 截圖
 
-`docs/dev/screens/`：01 標題、02 開局問答、03 主畫面、04 日程、05 選功課、06 文字框（名牌）、07 時段結果、08 選項、09 過招（模糊起勢）、10 過招結算、11 過招結束、12 月結帳本、13 月底闖蕩地圖、14 路段選擇、15 師門考校、16 客棧經營、17 徒弟狀態、18 江湖地圖。
+`docs/dev/screens/`：01 標題、02 開局問答、03 主畫面、04 日程、05 選功課、06 文字框（名牌）、07 時段結果、08 選項、09 過招（模糊起勢）、10 過招結算、11 過招結束、12 月結帳本、13 月底闖蕩地圖、14 路段選擇、15 師門考校、16 客棧經營、17 徒弟狀態、18 江湖地圖、19 招式特寫（玩家變招）、20 招式特寫（頭目絕招，對手版翻轉）、21 主畫面夜景（燈籠、窗光）。

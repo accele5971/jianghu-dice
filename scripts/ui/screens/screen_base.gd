@@ -23,7 +23,7 @@ func rebuild() -> void:
 		remove_child(c)
 		c.queue_free()
 	UI.fill(self)
-	var bg := UI.color_rect(UI.C("paper"))
+	var bg := UI.tiled("bg_paper.png", UI.C("paper"))
 	UI.fill(bg)
 	add_child(bg)
 	var margin := MarginContainer.new()
@@ -46,13 +46,18 @@ func header(title: String, back := true, right_text := "") -> void:
 	body.add_child(p)
 	var h := UI.hbox()
 	p.add_child(h)
-	var l := UI.label(title, "LabelLight")
+	var l := UI.label(title, "LabelHeader")
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.clip_text = true
 	h.add_child(l)
 	if right_text != "":
-		h.add_child(UI.label(right_text, "LabelLight"))
+		var r := UI.label(right_text, "LabelLight")
+		r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(r)
 	if back:
-		h.add_child(UI.button("返回", func(): emit_done(null)))
+		var b := UI.button("返回", func(): emit_done(null))
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(b)
 
 
 func emit_done(result = null) -> void:

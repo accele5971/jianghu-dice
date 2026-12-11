@@ -1,0 +1,15 @@
+{
+ "_doc": "事件插圖（docs/dev/art_bg.md）。檔名 = Ink knot 名稱。",
+ "files": {
+  "act1_ch06.png": {
+   "size": [
+    180,
+    140
+   ],
+   "knot": "act1_ch06",
+   "title": "鏢隊過境",
+   "season": "spring",
+   "time": "dusk"
+  }
+ }
+}

@@ -3,6 +3,8 @@
 ##            "path"（選路，args.options、args.segment；done → {action:"path", index} 或 {action:"return"}）。
 extends "res://scripts/ui/screens/screen_base.gd"
 
+const LocView = preload("res://scripts/ui/widgets/loc_view.gd")
+
 const TERRAIN_NAMES := {"desert": "沙漠", "river": "河岸", "mountain_road": "山路", "town": "城鎮", "ruins": "廢墟", "canyon": "峽谷"}
 const REASON_TEXT := {"locked": "尚未開放", "not_enough_silver": "路費不足", "exhausted": "氣血耗盡",
 	"story_month": "本月主線另有安排", "story_only": "只在主線造訪", "companion_unavailable": "同行者不可用"}
@@ -23,12 +25,32 @@ func _build_list() -> void:
 	var exp = session.expedition
 	var mode: String = args.get("mode", "view")
 	header("月底闖蕩" if mode == "expedition" else "江湖地圖", mode == "view")
+	var locs: Array = exp.list_locations()
+	if mode == "view" and selected == "":
+		# 只看地圖時預設選最近的已開放地點，讓插圖一打開就看得到
+		for loc in locs:
+			if loc["unlocked"] and not loc["story_only"] and int(loc["ring"]) == 1:
+				selected = loc["id"]
+				break
 	if mode == "expedition":
-		body.add_child(UI.label("氣血%d　銀%d" % [int(session.state.get_value("state.hp")), int(session.state.get_value("res.silver"))]))
+		var st := UI.hbox(6)
+		body.add_child(st)
+		st.add_child(UI.label("氣血%d" % int(session.state.get_value("state.hp"))))
+		st.add_child(UI.icon_label("silver", "%d兩" % int(session.state.get_value("res.silver")), "LabelGold"))
+	# 選中地點的插圖（loc_<id>，裁中央 176×88）；缺檔時不顯示
+	if selected != "":
+		var nm := ""
+		for loc in locs:
+			if loc["id"] == selected:
+				nm = str(loc["name"])
+		var lv = LocView.make(selected, UI.W - 4, 88, nm)
+		if lv.has_art():
+			body.add_child(lv)
+		else:
+			lv.free()
 	var list := scroll_list()
 	_scroll_to_bottom.call_deferred(list.get_parent())
 	# 企劃：直式長捲軸，風沙渡在最下方、中州在最上方 → 依圈數由遠到近排列。
-	var locs: Array = exp.list_locations()
 	locs.sort_custom(func(x, y): return int(x["ring"]) > int(y["ring"]))
 	var last_ring := -1
 	for loc in locs:
@@ -40,7 +62,7 @@ func _build_list() -> void:
 		var cost := "免費" if int(loc["cost"]) == 0 else "%d兩" % int(loc["cost"])
 		var text: String
 		if loc["unlocked"]:
-			text = "%s%s　%s　%s\n%s　事件%d/%d%s" % ["●" if loc["id"] == selected else "", loc["name"], UI.stars(int(loc["risk_stars"])), cost,
+			text = "%s%s　%s　%s\n%s　事件%d/%d%s" % ["", loc["name"], UI.stars(int(loc["risk_stars"])), cost,
 				TERRAIN_NAMES.get(loc["terrain"], ""), int(loc["events_seen"]), int(loc["events_total"]),
 				"　已攻克" if loc["cleared"] else ""]
 			if str(loc["season_note"]) != "":
@@ -50,10 +72,13 @@ func _build_list() -> void:
 		var b := UI.button(text, _select.bind(loc["id"]), "ButtonCard")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.disabled = not loc["unlocked"] or mode == "view"
+		b.disabled = not loc["unlocked"]
 		list.add_child(b)
 		if loc["id"] == selected:
-			b.add_theme_stylebox_override("normal", b.get_theme_stylebox("hover"))
+			# 選中：選項高亮框（藤黃底、朱色角括）
+			var sel := UI.theme().get_stylebox("hover", "ButtonChoice")
+			b.add_theme_stylebox_override("normal", sel)
+			b.add_theme_stylebox_override("hover", sel)
 	if mode != "expedition":
 		return
 	var comps: Array = exp.available_companions()
@@ -112,7 +137,15 @@ func _build_path() -> void:
 	var exp = session.expedition
 	var loc: Dictionary = exp.location
 	header("%s　第%d段" % [loc.get("name", ""), int(args.get("segment", 0)) + 1], false)
-	body.add_child(UI.label("氣血%d　本趟收穫銀%d" % [int(session.state.get_value("state.hp")), int(args.get("silver", 0))]))
+	var lv = LocView.make(str(loc.get("id", "")), UI.W - 4, 92, "", true)
+	if lv.has_art():
+		body.add_child(lv)
+	else:
+		lv.free()
+	var st := UI.hbox(6)
+	body.add_child(st)
+	st.add_child(UI.label("氣血%d" % int(session.state.get_value("state.hp"))))
+	st.add_child(UI.icon_label("silver", "本趟+%d兩" % int(args.get("silver", 0)), "LabelGold"))
 	body.add_child(UI.label("前方岔路，路標上畫著：", "LabelMuted"))
 	var opts: Array = args.get("options", [])
 	for i in opts.size():
@@ -122,7 +155,7 @@ func _build_path() -> void:
 			text = "【%s】" % o["label"] + text
 		var b := UI.button(text, func(): emit_done({"action": "path", "index": i}), "ButtonCard")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.custom_minimum_size = Vector2(0, 44)
+		b.custom_minimum_size = Vector2(0, 40)
 		body.add_child(b)
 	body.add_child(UI.spacer())
 	var back := UI.button("就此回程", func(): emit_done({"action": "return"}))

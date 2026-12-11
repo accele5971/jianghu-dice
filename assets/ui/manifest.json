@@ -1,0 +1,1057 @@
+{
+ "_doc": "介面元件（tools/art/ui_*.py 產生）。九宮格 margin = [左, 上, 右, 下]；tile = 中央與邊以平鋪方式延伸；content = 內容邊距；text = 建議文字色。",
+ "files": {
+  "bar_fill_blue.png": {
+   "size": [
+    2,
+    5
+   ],
+   "tile": true
+  },
+  "bar_fill_gold.png": {
+   "size": [
+    2,
+    5
+   ],
+   "tile": true
+  },
+  "bar_fill_green.png": {
+   "size": [
+    2,
+    5
+   ],
+   "tile": true
+  },
+  "bar_fill_grey.png": {
+   "size": [
+    2,
+    5
+   ],
+   "tile": true
+  },
+  "bar_fill_red.png": {
+   "size": [
+    2,
+    5
+   ],
+   "tile": true
+  },
+  "bar_fill_teal.png": {
+   "size": [
+    2,
+    5
+   ],
+   "tile": true
+  },
+  "bar_frame.png": {
+   "size": [
+    8,
+    7
+   ],
+   "margin": [
+    2,
+    2,
+    2,
+    2
+   ],
+   "content": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "tile": true
+  },
+  "bg_paper.png": {
+   "size": [
+    32,
+    32
+   ],
+   "tile": true
+  },
+  "btn_disabled.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    2,
+    4,
+    2
+   ],
+   "tile": true,
+   "text": "#7a7680"
+  },
+  "btn_hover.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    1,
+    4,
+    3
+   ],
+   "tile": true,
+   "text": "#1c1b22"
+  },
+  "btn_main_disabled.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    2,
+    4,
+    2
+   ],
+   "tile": true,
+   "text": "#7a7680"
+  },
+  "btn_main_hover.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    1,
+    4,
+    3
+   ],
+   "tile": true,
+   "text": "#f6efdc"
+  },
+  "btn_main_normal.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    1,
+    4,
+    3
+   ],
+   "tile": true,
+   "text": "#f6efdc"
+  },
+  "btn_main_pressed.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    3,
+    4,
+    1
+   ],
+   "tile": true,
+   "text": "#e9dcbf"
+  },
+  "btn_normal.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    1,
+    4,
+    3
+   ],
+   "tile": true,
+   "text": "#1c1b22"
+  },
+  "btn_pressed.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    3,
+    4,
+    1
+   ],
+   "tile": true,
+   "text": "#1c1b22"
+  },
+  "btn_wood_disabled.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    2,
+    4,
+    2
+   ],
+   "tile": true,
+   "text": "#804f2c"
+  },
+  "btn_wood_hover.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    1,
+    4,
+    3
+   ],
+   "tile": true,
+   "text": "#f6efdc"
+  },
+  "btn_wood_normal.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    1,
+    4,
+    3
+   ],
+   "tile": true,
+   "text": "#f6efdc"
+  },
+  "btn_wood_pressed.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    3,
+    4,
+    1
+   ],
+   "tile": true,
+   "text": "#e9dcbf"
+  },
+  "card_disabled.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    2,
+    4,
+    2
+   ],
+   "tile": true,
+   "text": "#5a5660"
+  },
+  "card_hover.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    2,
+    4,
+    2
+   ],
+   "tile": true,
+   "text": "#1c1b22"
+  },
+  "card_normal.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    2,
+    4,
+    2
+   ],
+   "tile": true,
+   "text": "#1c1b22"
+  },
+  "card_pressed.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    3,
+    4,
+    1
+   ],
+   "tile": true,
+   "text": "#1c1b22"
+  },
+  "choice_mark.png": {
+   "size": [
+    6,
+    9
+   ]
+  },
+  "choice_sel.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "content": [
+    6,
+    2,
+    4,
+    2
+   ],
+   "tile": true,
+   "text": "#0e0d12"
+  },
+  "cursor_0.png": {
+   "size": [
+    7,
+    7
+   ],
+   "fps": 3
+  },
+  "cursor_1.png": {
+   "size": [
+    7,
+    7
+   ],
+   "fps": 3
+  },
+  "cutin_band_0.png": {
+   "size": [
+    180,
+    56
+   ],
+   "fps": 24,
+   "note": "刷入 4 格，最後一格為停留畫面"
+  },
+  "cutin_band_1.png": {
+   "size": [
+    180,
+    56
+   ],
+   "fps": 24,
+   "note": "刷入 4 格，最後一格為停留畫面"
+  },
+  "cutin_band_2.png": {
+   "size": [
+    180,
+    56
+   ],
+   "fps": 24,
+   "note": "刷入 4 格，最後一格為停留畫面"
+  },
+  "cutin_band_3.png": {
+   "size": [
+    180,
+    56
+   ],
+   "fps": 24,
+   "note": "刷入 4 格，最後一格為停留畫面"
+  },
+  "cutin_ink_0.png": {
+   "size": [
+    180,
+    56
+   ],
+   "fps": 12
+  },
+  "cutin_ink_1.png": {
+   "size": [
+    180,
+    56
+   ],
+   "fps": 12
+  },
+  "cutin_ink_2.png": {
+   "size": [
+    180,
+    56
+   ],
+   "fps": 12
+  },
+  "cutin_ink_3.png": {
+   "size": [
+    180,
+    56
+   ],
+   "fps": 12
+  },
+  "cutin_speed_0.png": {
+   "size": [
+    180,
+    56
+   ],
+   "fps": 12
+  },
+  "cutin_speed_1.png": {
+   "size": [
+    180,
+    56
+   ],
+   "fps": 12
+  },
+  "cutin_speed_2.png": {
+   "size": [
+    180,
+    56
+   ],
+   "fps": 12
+  },
+  "dim_checker.png": {
+   "size": [
+    2,
+    2
+   ],
+   "tile": true,
+   "note": "棋盤抖色壓暗（50%）"
+  },
+  "icon_act_chores.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_act_cook.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_act_herbalism.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_act_master_guidance.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_act_meditate.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_act_rest.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_act_socialize.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_act_spar.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_act_study.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_act_train_art.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_act_train_attr.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_attr_agility.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_attr_charm.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_attr_constitution.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_attr_courage.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_attr_inner_power.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_attr_insight.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_fatigue.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_mood.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_season_autumn.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_season_spring.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_season_summer.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_season_winter.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "icon_silver.png": {
+   "size": [
+    12,
+    12
+   ]
+  },
+  "nameplate_bai_zhiqiu.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    5,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    7,
+    1,
+    4,
+    1
+   ],
+   "tile": true,
+   "text": "#f6efdc",
+   "color": "竹青"
+  },
+  "nameplate_default.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    5,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    7,
+    1,
+    4,
+    1
+   ],
+   "tile": true,
+   "text": "#f6efdc",
+   "color": "墨（旁白、其他）"
+  },
+  "nameplate_lei_zhenyue.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    5,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    7,
+    1,
+    4,
+    1
+   ],
+   "tile": true,
+   "text": "#f6efdc",
+   "color": "褐"
+  },
+  "nameplate_lu_qingshan.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    5,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    7,
+    1,
+    4,
+    1
+   ],
+   "tile": true,
+   "text": "#0e0d12",
+   "color": "青綠"
+  },
+  "nameplate_pei_jiuniang.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    5,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    7,
+    1,
+    4,
+    1
+   ],
+   "tile": true,
+   "text": "#0e0d12",
+   "color": "赭石"
+  },
+  "nameplate_shen_hanzhou.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    5,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    7,
+    1,
+    4,
+    1
+   ],
+   "tile": true,
+   "text": "#f6efdc",
+   "color": "石青"
+  },
+  "nameplate_wen_xiaolou.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    5,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    7,
+    1,
+    4,
+    1
+   ],
+   "tile": true,
+   "text": "#f6efdc",
+   "color": "墨灰"
+  },
+  "nameplate_xiao_zhengyuan.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    5,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    7,
+    1,
+    4,
+    1
+   ],
+   "tile": true,
+   "text": "#8e5f16",
+   "color": "月白與金"
+  },
+  "nameplate_yan_gui.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    5,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    7,
+    1,
+    4,
+    1
+   ],
+   "tile": true,
+   "text": "#0e0d12",
+   "color": "藤黃"
+  },
+  "nameplate_ye_tan.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    5,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    7,
+    1,
+    4,
+    1
+   ],
+   "tile": true,
+   "text": "#f6efdc",
+   "color": "朱紅"
+  },
+  "panel_dialogue.png": {
+   "size": [
+    32,
+    32
+   ],
+   "margin": [
+    8,
+    8,
+    8,
+    8
+   ],
+   "content": [
+    7,
+    5,
+    7,
+    4
+   ],
+   "tile": true
+  },
+  "panel_ink.png": {
+   "size": [
+    16,
+    16
+   ],
+   "margin": [
+    4,
+    4,
+    4,
+    4
+   ],
+   "content": [
+    4,
+    2,
+    4,
+    2
+   ],
+   "tile": true
+  },
+  "panel_paper.png": {
+   "size": [
+    24,
+    24
+   ],
+   "margin": [
+    6,
+    6,
+    6,
+    6
+   ],
+   "content": [
+    4,
+    3,
+    4,
+    3
+   ],
+   "tile": true
+  },
+  "panel_paper_old.png": {
+   "size": [
+    24,
+    24
+   ],
+   "margin": [
+    5,
+    5,
+    5,
+    5
+   ],
+   "content": [
+    4,
+    3,
+    4,
+    3
+   ],
+   "tile": true
+  },
+  "panel_wood.png": {
+   "size": [
+    28,
+    28
+   ],
+   "margin": [
+    7,
+    7,
+    7,
+    7
+   ],
+   "content": [
+    5,
+    4,
+    5,
+    4
+   ],
+   "tile": true
+  },
+  "scroll_grabber.png": {
+   "size": [
+    4,
+    8
+   ],
+   "margin": [
+    2,
+    3,
+    2,
+    3
+   ],
+   "content": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "tile": true
+  },
+  "scroll_track.png": {
+   "size": [
+    4,
+    8
+   ],
+   "margin": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "content": [
+    1,
+    1,
+    1,
+    1
+   ],
+   "tile": true
+  },
+  "seal_gang.png": {
+   "size": [
+    16,
+    16
+   ],
+   "glyph": "剛"
+  },
+  "seal_ke.png": {
+   "size": [
+    16,
+    16
+   ],
+   "glyph": "剋"
+  },
+  "seal_kuai.png": {
+   "size": [
+    16,
+    16
+   ],
+   "glyph": "快"
+  },
+  "seal_rou.png": {
+   "size": [
+    16,
+    16
+   ],
+   "glyph": "柔"
+  },
+  "seal_yuanman.png": {
+   "size": [
+    16,
+    16
+   ],
+   "glyph": "滿"
+  },
+  "sep_brush.png": {
+   "size": [
+    16,
+    3
+   ],
+   "margin": [
+    4,
+    1,
+    4,
+    1
+   ],
+   "tile": true
+  }
+ }
+}

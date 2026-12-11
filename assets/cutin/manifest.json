@@ -1,0 +1,22 @@
+{
+ "size": [
+  120,
+  48
+ ],
+ "facing": "right",
+ "flip_for_opponent": true,
+ "anchor": "center",
+ "note": "角色眼神＋兵器特寫，透明底；放在介面水墨帶（180×56）內。",
+ "files": [
+  "bandit_chief.png",
+  "disciple_f.png",
+  "disciple_m.png",
+  "shen_hanzhou.png"
+ ],
+ "ids": [
+  "bandit_chief",
+  "disciple_f",
+  "disciple_m",
+  "shen_hanzhou"
+ ]
+}

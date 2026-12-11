@@ -4,6 +4,7 @@
 extends Control
 
 const UI = preload("res://scripts/ui/ui_kit.gd")
+const Art = preload("res://scripts/ui/art.gd")
 const GameSession = preload("res://scripts/game/game_session.gd")
 const BlockingBridge = preload("res://scripts/game/blocking_bridge.gd")
 const InkBridge = preload("res://scripts/core/ink_bridge.gd")
@@ -53,9 +54,10 @@ func _ready() -> void:
 	dialogue = DialogueScene.instantiate()
 	add_child(dialogue)
 	_toast = UI.label("", "LabelLight")
-	_toast.position = Vector2(0, 150)
-	_toast.size = Vector2(UI.W, 16)
+	_toast.position = Vector2(40, 150)
+	_toast.size = Vector2(UI.W - 80, 18)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast.add_theme_stylebox_override("normal", UI.theme().get_stylebox("panel", "PanelDark"))
 	_toast.visible = false
 	add_child(_toast)
 	bridge = BlockingBridge.new()
@@ -79,7 +81,7 @@ func _start() -> void:
 
 func _driver_mode() -> String:
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--shots") or a.begins_with("--robot"):
+		if a.begins_with("--shots") or a.begins_with("--robot") or a.begins_with("--preview"):
 			return a
 	return ""
 
@@ -190,7 +192,7 @@ func hub_loop() -> bool:
 				var plan = await sc.done
 				if plan != null:
 					last_plan = plan
-					show_screen("hub")
+					show_screen("hub", {"night": true})
 					await play_week(plan)
 			"inn":
 				await show_screen("inn").done
@@ -271,12 +273,16 @@ func play_event(rec: Dictionary) -> Dictionary:
 	if title == "" and rec.get("category", "") == "main":
 		title = "第 %d 章" % int(rec.get("chapter", session.month()))
 	dialogue.open(title)
+	var cg := event_cg(rec)
+	dialogue.set_cg(cg)
 	var out := {"completed": false, "effects": []}
 	for _i in 5000:
 		var step: Dictionary = session.story.next_step()
 		match step["type"]:
 			"screen":
-				await dialogue.show_screen(UI.speaker_name(step["speaker"], session.disciple_name), step["lines"], UI.effects_text(step["effects"]))
+				var sid := str(step.get("speaker", ""))
+				await dialogue.show_screen(UI.speaker_name(sid, session.disciple_name), step["lines"], UI.effects_text(step["effects"]),
+					sid, speaker_expression(step))
 			"choices":
 				var texts: Array = []
 				for c in step["choices"]:
@@ -288,6 +294,7 @@ func play_event(rec: Dictionary) -> Dictionary:
 				var result: Dictionary = await run_duel(step["enemy_id"], step["context"])
 				session.story.submit_fight_result(result)
 				dialogue.open(title)
+				dialogue.set_cg(cg)
 			"end":
 				out = {"completed": true, "effects": step["effects"]}
 				break
@@ -296,9 +303,43 @@ func play_event(rec: Dictionary) -> Dictionary:
 	return out
 
 
+## 章節插圖 assets/cg/<knot>.png（主線章節以章節 knot、其他事件以事件 id 找圖；缺檔 = null）。
+func event_cg(rec: Dictionary) -> Texture2D:
+	var keys := [str(rec.get("knot", "")), str(rec.get("ink_knot", "")), str(rec.get("id", ""))]
+	if rec.get("category", "") == "main":
+		keys.push_front(session.story.chapter_knot(int(rec.get("chapter", session.month()))))
+	for key in keys:
+		if key != "":
+			var t := Art.tex("cg/%s.png" % key)
+			if t != null:
+				return t
+	return null
+
+
+## 表情：ink_bridge 的 screen 步驟目前沒有表情欄位（見 ui.md「core 介面問題」），預設 calm；
+## 若之後加上 step.expression 或 step.tags 內的 "expr:<表情>" 就直接採用。
+static func speaker_expression(step: Dictionary) -> String:
+	if step.has("expression"):
+		return str(step["expression"])
+	for tag in step.get("tags", []):
+		if str(tag).begins_with("expr:"):
+			return str(tag).substr(5).strip_edges()
+	return "calm"
+
+
+## 過招地形：闖蕩以地點的 terrain，劇情過招（Ink # fight）預設在客棧（duel_inn）。
+func duel_terrain(ctx: Dictionary) -> String:
+	var loc_id := str(ctx.get("location_id", ""))
+	if loc_id != "":
+		for loc in session.expedition.list_locations():
+			if loc["id"] == loc_id:
+				return str(loc.get("terrain", "desert"))
+	return str(ctx.get("terrain", "inn"))
+
+
 func run_duel(enemy_id: String, ctx: Dictionary) -> Dictionary:
 	var c = session.create_duel(enemy_id, ctx)
-	var r = await overlay("duel", {"combat": c})
+	var r = await overlay("duel", {"combat": c, "terrain": duel_terrain(ctx), "enemy_id": enemy_id})
 	var res: Dictionary = r if r is Dictionary else c.get_result()
 	session.history.append({"type": "fight", "enemy_id": enemy_id, "won": res.get("won", false), "rounds": res.get("rounds", 0)})
 	return res

@@ -2,6 +2,10 @@
 ## args.ledger = true 時為「月底結算」模式（只顯示帳本，按鈕為「繼續」）。
 extends "res://scripts/ui/screens/screen_base.gd"
 
+const Art = preload("res://scripts/ui/art.gd")
+const HubScreen = preload("res://scripts/ui/screens/hub.gd")
+const BgView = preload("res://scripts/ui/widgets/bg_view.gd")
+
 const UPGRADE_REASON := {"max_level": "已是最高規模", "fame": "名聲不足", "year": "年份未到", "debt": "尚有賒帳", "silver": "銀兩不足"}
 const BUILD_REASON := {"built": "已建", "level": "規模不足", "slots": "沒有空位", "silver": "銀兩不足", "unknown": "?"}
 const FACILITY_DESC := {"kitchen": "客單價+1・掌勺", "cellar": "客單價+1・冬季客流", "stable": "夏季客流・路費減半",
@@ -16,12 +20,23 @@ func build() -> void:
 	header("月底結算" if ledger_mode else "客棧經營", not ledger_mode)
 	var lv: Dictionary = inn.current_level_info(st)
 	var root: VBoxContainer = body if ledger_mode else scroll_list()
-	var p := UI.panel("PanelSand")
+	# 客棧內景（180×140 裁中央 176×96；帳本在夜裡結，用夜景）。不縮放。
+	var interior = BgView.make("inn_interior_%s.png" % ("night" if ledger_mode or HubScreen.is_night(session.week()) else "day"),
+		UI.W - 4, 96)
+	if interior.has_art():
+		root.add_child(interior)
+	else:
+		interior.free()
+	var p := UI.panel("PanelWood")
 	root.add_child(p)
 	var v := UI.vbox(1)
 	p.add_child(v)
 	v.add_child(UI.label("規模%d　%s" % [int(st.get_value("inn.level")), lv.get("name", "")]))
-	v.add_child(UI.label("名聲%d　銀%d　賒帳%d" % [int(st.get_value("inn.fame")), int(st.get_value("res.silver")), int(st.get_value("inn.debt"))]))
+	var money := UI.hbox(4)
+	v.add_child(money)
+	money.add_child(UI.label("名聲%d" % int(st.get_value("inn.fame"))))
+	money.add_child(UI.icon_label("silver", "%d兩" % int(st.get_value("res.silver")), "LabelGold"))
+	money.add_child(UI.label("賒帳%d" % int(st.get_value("inn.debt"))))
 	var pol: Dictionary = inn.data["policies"].get(st.inn["policy"], {})
 	v.add_child(UI.label("店規：%s" % pol.get("name", "")))
 	var guests: Array = []
@@ -33,7 +48,7 @@ func build() -> void:
 		v.add_child(UI.label("受損%d級（修繕%d兩）" % [int(st.get_value("inn.damage")), inn.repair_cost(st)], "LabelAccent"))
 
 	# 帳本
-	var led := UI.panel()
+	var led := UI.panel("PanelWood")
 	root.add_child(led)
 	var lv2 := UI.vbox(1)
 	led.add_child(lv2)
@@ -66,10 +81,11 @@ func build() -> void:
 	var up_text := "已是最高規模"
 	if nxt_level <= inn.data["levels"].size():
 		var nx: Dictionary = inn.level_info(nxt_level)
-		up_text = "升級：%s（%d兩・名聲%d）" % [nx["name"], int(nx["cost"]), int(nx["fame_req"])]
+		up_text = "升級：%s\n%d兩・名聲%d" % [nx["name"], int(nx["cost"]), int(nx["fame_req"])]
 		if why != "":
-			up_text += "\n" + UPGRADE_REASON.get(why, why)
+			up_text += "　" + UPGRADE_REASON.get(why, why)
 	var ub := UI.button(up_text, _upgrade, "ButtonCard")
+	ub.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	ub.disabled = why != ""
 	root.add_child(ub)
 
@@ -79,10 +95,10 @@ func build() -> void:
 	var sl := UI.label("夥計%d/%d・薪%d" % [int(st.inn["staff"]), inn.max_staff(st), int(inn.data["staff"]["wage"])])
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sh.add_child(sl)
-	var hire := UI.button("雇", func(): inn.hire_staff(st); rebuild())
+	var hire := UI.button("雇", func(): inn.hire_staff(st); rebuild(), "ButtonWood")
 	hire.disabled = int(st.inn["staff"]) >= inn.max_staff(st)
 	sh.add_child(hire)
-	var fire := UI.button("辭", func(): inn.dismiss_staff(st); rebuild())
+	var fire := UI.button("辭", func(): inn.dismiss_staff(st); rebuild(), "ButtonWood")
 	fire.disabled = int(st.inn["staff"]) <= 0
 	sh.add_child(fire)
 
@@ -99,10 +115,11 @@ func build() -> void:
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
 		if built:
-			row.add_child(UI.button("拆", func(): inn.demolish(st, id); rebuild()))
+			row.add_child(UI.button("拆", func(): inn.demolish(st, id); rebuild(), "ButtonWood"))
 		else:
 			var reason: String = inn.can_build(st, id)
-			var bb := UI.button("建" if reason == "" else BUILD_REASON.get(reason, reason), func(): inn.build(st, id); rebuild())
+			var bb := UI.button("建" if reason == "" else BUILD_REASON.get(reason, reason), func(): inn.build(st, id); rebuild(), "ButtonWood")
+			bb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			bb.disabled = reason != ""
 			row.add_child(bb)
 

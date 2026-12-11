@@ -4,6 +4,7 @@ extends RefCounted
 const THEME_PATH := "res://assets/theme/main_theme.tres"
 const Calendar = preload("res://scripts/core/calendar.gd")
 const StatBar = preload("res://scripts/ui/widgets/stat_bar.gd")
+const Art = preload("res://scripts/ui/art.gd")
 
 const W := 180
 const H := 320
@@ -26,7 +27,10 @@ static var _theme: Theme = null
 
 static func theme() -> Theme:
 	if _theme == null:
-		_theme = load(THEME_PATH)
+		if ResourceLoader.exists(THEME_PATH):
+			_theme = load(THEME_PATH)
+		if _theme == null:  # 主題檔缺失：當場以產生器建立（平塗或貼圖樣式）
+			_theme = load("res://scripts/ui/theme_builder.gd").build()
 	return _theme
 
 
@@ -104,6 +108,62 @@ static func bar(label_text: String, value: float, max_value: float, color: Color
 	var b = StatBar.new()
 	b.setup(label_text, value, max_value, color, show_number)
 	return b
+
+
+## 12×12 圖示（assets/ui/icon_<name>.png）；缺檔時回傳同尺寸的空白，版面不變。
+static func icon(name: String) -> Control:
+	var t := Art.icon(name)
+	if t == null:
+		var c := Control.new()
+		c.custom_minimum_size = Vector2(12, 12)
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		return c
+	var r := TextureRect.new()
+	r.texture = t
+	r.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	r.custom_minimum_size = Vector2(12, 12)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+## 圖示＋文字的一列。
+static func icon_label(icon_name: String, text: String, variation := "") -> HBoxContainer:
+	var h := hbox(1)
+	var ic := icon(icon_name)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(ic)
+	h.add_child(label(text, variation))
+	return h
+
+
+## 數值條加圖示（資質、疲勞等）。
+static func icon_bar(icon_name: String, label_text: String, value: float, max_value: float, color: Color) -> Control:
+	var b = bar(label_text, value, max_value, color)
+	b.set_icon(Art.icon(icon_name))
+	return b
+
+
+## 依原尺寸（1 倍）顯示一張圖；texture 為 null 時回傳 null。
+static func image(t: Texture2D) -> TextureRect:
+	if t == null:
+		return null
+	var r := TextureRect.new()
+	r.texture = t
+	r.stretch_mode = TextureRect.STRETCH_KEEP
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+## 平鋪底紋（宣紙背景、壓暗用棋盤抖色）；缺檔時以 fallback 純色代替。
+static func tiled(tex_name: String, fallback: Color) -> Control:
+	var t := Art.ui(tex_name)
+	if t == null:
+		return color_rect(fallback)
+	var r := TextureRect.new()
+	r.texture = t
+	r.stretch_mode = TextureRect.STRETCH_TILE
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
 
 
 static func color_rect(c: Color, w := 0, h := 0) -> ColorRect:

@@ -18,7 +18,9 @@ var steps := 0
 
 func run(main_, arg: String) -> void:
 	main = main_
-	if arg.begins_with("--robot"):
+	if arg.begins_with("--preview"):
+		await preview()
+	elif arg.begins_with("--robot"):
 		var months := 3
 		if "=" in arg:
 			months = int(arg.split("=")[1])
@@ -81,7 +83,76 @@ func shots() -> void:
 	main.show_screen("stats")
 	await cap("17_stats")
 	main.show_screen("map", {"mode": "view"})
+	await _frames(3)
 	await cap("18_map_view")
+	# 招式 cut-in：停在停留畫面（變招「連環三擊」，徒弟版）
+	var c = session.create_duel("bandit_chief", {})
+	var d: Control = main.open_overlay("duel", {"combat": c, "terrain": "canyon", "enemy_id": "bandit_chief"})
+	await _frames(3)
+	d.preview_cutin()
+	await cap("19_cutin")
+	d.preview_cutin({"side": "b", "kind": "signature", "name": "禿鷲撲食", "cls": "gang", "portrait_id": "bandit_chief"})
+	await cap("20_cutin_boss")
+	main.overlays.erase(d)
+	d.queue_free()
+	main.show_screen("hub", {"night": true})
+	await _frames(3)
+	await cap("21_hub_night")
+
+
+## 快速預覽（開發用）：不跑流程，直接建立各畫面截圖到 --out=<資料夾>（預設 user://preview）。
+##   xvfb-run -a godot --path . --rendering-driver opengl3 --rendering-method gl_compatibility -- --preview --out=/tmp/x
+func preview() -> void:
+	dir = ProjectSettings.globalize_path("user://preview")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="):
+			dir = a.substr(6)
+	DirAccess.make_dir_recursive_absolute(dir)
+	main.session.new_game("", 42)
+	session = main.session
+	main.wire_session()
+	main.show_screen("title", {"has_save": true})
+	await _frames(3)
+	await cap("p_title")
+	main.show_screen("hub")
+	await _frames(3)
+	await cap("p_hub")
+	main.show_screen("hub", {"night": true})
+	await _frames(3)
+	await cap("p_hub_night")
+	main.show_screen("schedule", {"plan": main.last_plan})
+	await cap("p_schedule")
+	main.current._start_pick(1)
+	await cap("p_pick")
+	main.show_screen("stats")
+	await cap("p_stats")
+	main.show_screen("inn")
+	await cap("p_inn")
+	main.show_screen("map", {"mode": "view"})
+	await _frames(3)
+	await cap("p_map")
+	main.show_screen("hub", {"night": true})
+	main.dialogue.open("第 6 章　鏢隊過境")
+	main.dialogue.show_screen("雷震岳", ["「掌櫃的！十六個人、十六匹馬！」", "「有酒有肉，儘管往上端！」"], "膽識+2", "lei_zhenyue")
+	await _frames(3)
+	await cap("p_dialogue")
+	main.dialogue.show_screen("燕歸", ["師父，外面好多馬！"], "", "disciple")
+	await _frames(3)
+	await cap("p_dialogue2")
+	main.dialogue._tap()
+	main.dialogue.show_choices(["出手相助", "跑去報信", "幫忙藏貨"])
+	await _frames(3)
+	await cap("p_choices")
+	main.dialogue._on_choice(0)
+	main.dialogue.close()
+	var c = session.create_duel("horse_bandit", {})
+	var d: Control = main.open_overlay("duel", {"combat": c, "terrain": "inn"})
+	await _frames(4)
+	await cap("p_duel")
+	if d.has_method("preview_cutin"):
+		d.preview_cutin()
+		await _frames(20)
+		await cap("p_cutin")
 
 
 func _at_hub() -> bool:

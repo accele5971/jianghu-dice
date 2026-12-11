@@ -1,0 +1,95 @@
+{
+ "size": [
+  64,
+  96
+ ],
+ "anchor": "bottom_center",
+ "facing": "right",
+ "note": "64×96 半身像，3/4 側面朝畫面右；底邊為裁切邊（無描邊）。檔名 <char>_<expr>.png。",
+ "characters": {
+  "yan_gui_m": [
+   "calm",
+   "smile",
+   "angry",
+   "sad",
+   "surprised",
+   "thinking",
+   "sulk",
+   "hurt"
+  ],
+  "yan_gui_f": [
+   "calm",
+   "smile",
+   "angry",
+   "sad",
+   "surprised",
+   "thinking",
+   "sulk",
+   "hurt"
+  ],
+  "shen_hanzhou": [
+   "calm",
+   "smile",
+   "angry",
+   "sad",
+   "surprised",
+   "thinking",
+   "drunk",
+   "draw"
+  ],
+  "pei_jiuniang": [
+   "calm",
+   "smile",
+   "angry",
+   "sad",
+   "surprised",
+   "thinking"
+  ],
+  "lei_zhenyue": [
+   "calm",
+   "smile",
+   "angry",
+   "sad",
+   "surprised",
+   "thinking"
+  ]
+ },
+ "files": [
+  "lei_zhenyue_angry.png",
+  "lei_zhenyue_calm.png",
+  "lei_zhenyue_sad.png",
+  "lei_zhenyue_smile.png",
+  "lei_zhenyue_surprised.png",
+  "lei_zhenyue_thinking.png",
+  "pei_jiuniang_angry.png",
+  "pei_jiuniang_calm.png",
+  "pei_jiuniang_sad.png",
+  "pei_jiuniang_smile.png",
+  "pei_jiuniang_surprised.png",
+  "pei_jiuniang_thinking.png",
+  "shen_hanzhou_angry.png",
+  "shen_hanzhou_calm.png",
+  "shen_hanzhou_draw.png",
+  "shen_hanzhou_drunk.png",
+  "shen_hanzhou_sad.png",
+  "shen_hanzhou_smile.png",
+  "shen_hanzhou_surprised.png",
+  "shen_hanzhou_thinking.png",
+  "yan_gui_f_angry.png",
+  "yan_gui_f_calm.png",
+  "yan_gui_f_hurt.png",
+  "yan_gui_f_sad.png",
+  "yan_gui_f_smile.png",
+  "yan_gui_f_sulk.png",
+  "yan_gui_f_surprised.png",
+  "yan_gui_f_thinking.png",
+  "yan_gui_m_angry.png",
+  "yan_gui_m_calm.png",
+  "yan_gui_m_hurt.png",
+  "yan_gui_m_sad.png",
+  "yan_gui_m_smile.png",
+  "yan_gui_m_sulk.png",
+  "yan_gui_m_surprised.png",
+  "yan_gui_m_thinking.png"
+ ]
+}

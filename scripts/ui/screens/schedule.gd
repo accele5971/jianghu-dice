@@ -1,6 +1,8 @@
 ## 每週日程：排 4 個時段，即時試算預期成長與疲勞。done 回傳 plan（Array）或 null（返回）。
 extends "res://scripts/ui/screens/screen_base.gd"
 
+const Art = preload("res://scripts/ui/art.gd")
+
 const SLOT_NAMES := ["一", "二", "三", "四"]
 const ERROR_TEXT := {"missing_facility": "缺少設施", "no_guest": "沒有合適住客", "weekly_limit": "每週限一次",
 	"no_silver": "銀兩不足", "invalid_attr": "未選資質", "no_art": "未選武學", "unknown_activity": "未知功課"}
@@ -31,7 +33,7 @@ func _slot_text(p: Dictionary) -> String:
 
 
 func _build_plan() -> void:
-	header("第%d月第%d週　日程" % [session.month(), session.week()])
+	header("%d月第%d週 日程" % [session.month(), session.week()])
 	var pv: Dictionary = session.preview_plan(plan)
 	var errors := {}
 	for e in session.validate_plan(plan):
@@ -50,6 +52,7 @@ func _build_plan() -> void:
 		var b := UI.button(text, _start_pick.bind(i), "ButtonCard")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size = Vector2(0, 32)
+		b.icon = Art.icon("act_" + str(plan[i].get("activity", "")))
 		body.add_child(b)
 
 	var sp := UI.panel("PanelSand")
@@ -59,9 +62,10 @@ func _build_plan() -> void:
 	var b4: Dictionary = pv["before"]
 	var af: Dictionary = pv["after"]
 	var bands: Array = session.growth.data["fatigue_bands"]
-	sv.add_child(UI.label("週末預估"))
-	sv.add_child(UI.label("疲勞 %d → %d（%s）" % [int(b4["state.fatigue"]), int(af["state.fatigue"]), UI.band_name(bands, float(af["state.fatigue"]))]))
-	sv.add_child(UI.label("心境 %d → %d　銀 %d → %d" % [int(b4["state.mood"]), int(af["state.mood"]), int(b4["res.silver"]), int(af["res.silver"])]))
+	sv.add_child(UI.label("週末預估", "LabelMuted"))
+	sv.add_child(UI.icon_label("fatigue", "疲勞 %d → %d（%s）" % [int(b4["state.fatigue"]), int(af["state.fatigue"]), UI.band_name(bands, float(af["state.fatigue"]))]))
+	sv.add_child(UI.icon_label("mood", "心境 %d → %d" % [int(b4["state.mood"]), int(af["state.mood"])]))
+	sv.add_child(UI.icon_label("silver", "銀 %d → %d" % [int(b4["res.silver"]), int(af["res.silver"])]))
 	if int(af["state.fatigue"]) >= 70:
 		sv.add_child(UI.label("太累了，該排靜坐或休息。", "LabelAccent"))
 	body.add_child(UI.spacer())
@@ -92,6 +96,7 @@ func _build_picker() -> void:
 				desc += "　武學熟練"
 			var b := UI.button("%s\n%s" % [a.get("name", id), desc], _pick_activity.bind(id), "ButtonCard")
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.icon = Art.icon("act_" + id)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			list.add_child(b)
 		body.add_child(UI.button("取消", _cancel_pick))
@@ -108,6 +113,8 @@ func _build_picker() -> void:
 				var xp := float(session.state.get_value("art.%s.xp" % opt))
 				text = "%s　%s（%d）" % [session.arts.get_art(opt).get("name", opt), session.arts.tier_name(xp), int(xp)]
 			var b := UI.button(text, _pick_param.bind(kind, opt), "ButtonCard")
+			if kind == "attr":
+				b.icon = Art.icon("attr_" + opt)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			list.add_child(b)

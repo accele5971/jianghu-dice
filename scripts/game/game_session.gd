@@ -58,6 +58,8 @@ var expedition
 var disciple_name := "燕歸"
 var disciple_pronoun := "他"
 var loadout := {}
+## 已播過「圓滿」招式 cut-in 的武學 id（每份存檔每門武學只在首次實戰使用時播放；scripts/ui/cutin_rules.gd）。
+var cutin_yuanman_seen: Array = []
 
 var fight_handler: Callable
 var event_handler: Callable
@@ -97,6 +99,7 @@ func new_game(profile := "", seed := -1) -> void:
 	loadout = {"moves": DEFAULT_MOVES.duplicate(), "inner_art": "", "light_art": "", "misc_arts": []}
 	_build_modules()
 	history.clear()
+	cutin_yuanman_seen = []
 
 
 func _build_modules() -> void:
@@ -125,6 +128,7 @@ func to_dict() -> Dictionary:
 		"disciple_pronoun": disciple_pronoun,
 		"loadout": loadout.duplicate(true),
 		"last_settlement": last_settlement.duplicate(true),
+		"cutin_yuanman_seen": cutin_yuanman_seen.duplicate(),
 	}
 
 
@@ -143,6 +147,7 @@ func from_dict(d: Dictionary) -> void:
 	if not loadout.has("moves"):
 		loadout["moves"] = DEFAULT_MOVES.duplicate()
 	last_settlement = d.get("last_settlement", {}).duplicate(true)
+	cutin_yuanman_seen = Array(d.get("cutin_yuanman_seen", [])).duplicate()
 	_build_modules()
 
 

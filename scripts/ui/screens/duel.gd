@@ -1,8 +1,13 @@
-## 過招畫面（疊加層）：雙方氣血與內力、對手的起勢描寫（清楚／模糊）、4 招 + 守勢 + 點到為止。
-## args：{"combat": 已 start 的 Combat, "title": 可選}。done 回傳 combat.get_result()。
+## 過招畫面（疊加層）：場景（背景＋兩個 32×32 小人，頭上名字與氣血）、雙方氣血與內力、對手的起勢描寫（清楚／模糊）、
+## 4 招 + 守勢 + 點到為止；招式 cut-in 與短演出（見 cutin_rules.gd、widgets/cutin_player.gd、widgets/duel_view.gd）。
+## args：{"combat": 已 start 的 Combat, "terrain": duel_<terrain> 背景, "enemy_id": 可選}。done 回傳 combat.get_result()。
 extends "res://scripts/ui/screens/screen_base.gd"
 
 const DuelView = preload("res://scripts/ui/widgets/duel_view.gd")
+const CutinPlayer = preload("res://scripts/ui/widgets/cutin_player.gd")
+const CutinRules = preload("res://scripts/ui/cutin_rules.gd")
+const Settings = preload("res://scripts/ui/settings.gd")
+const Art = preload("res://scripts/ui/art.gd")
 
 var combat
 var view: Dictionary = {}
@@ -10,6 +15,11 @@ var phase := "choose"   # choose | result | over
 var assist_on := false
 var result_lines: Array = []
 var _last_classes := {}
+## 本場已播放的完整 cut-in 次數（「每場只播首次」用）。
+var cutins_played := 0
+## 最近一回合的演出計畫（測試讀取）。
+var last_plan: Dictionary = {}
+var presenting := false
 
 var _enemy_hp
 var _enemy_inner
@@ -19,6 +29,18 @@ var _scene
 var _text: Label
 var _text_panel: PanelContainer
 var _buttons: Array = []
+var _cutin
+var _hp_before := {}
+
+
+func rebuild() -> void:
+	# cut-in 疊加層跨回合保留（rebuild 會清掉所有子節點）
+	if _cutin != null and _cutin.get_parent() == self:
+		remove_child(_cutin)
+	super.rebuild()
+	if _cutin == null:
+		_cutin = CutinPlayer.new()
+	add_child(_cutin)
 
 
 func build() -> void:
@@ -28,30 +50,37 @@ func build() -> void:
 	var a: Dictionary = combat.fighter("a")
 	var b: Dictionary = combat.fighter("b")
 
-	var top := UI.panel("PanelDark")
-	body.add_child(top)
-	var th := UI.hbox()
-	top.add_child(th)
-	var en := UI.label(str(b.get("name", "")) + ("　頭目" if b.get("boss", false) else ""), "LabelLight")
-	en.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	th.add_child(en)
-	th.add_child(UI.label("第%d回合" % combat.round_no, "LabelLight"))
-
-	_enemy_hp = UI.bar("氣血", float(b["hp"]), float(b["max_hp"]), UI.C("vermilion"))
-	_enemy_inner = UI.bar("內力", float(b["inner"]), float(b["max_inner"]), UI.C("azure"))
-	body.add_child(_enemy_hp)
-	body.add_child(_enemy_inner)
+	header("過招　第%d回合" % combat.round_no, false, "頭目" if b.get("boss", false) else "")
 
 	_scene = DuelView.new()
-	_scene.custom_minimum_size = Vector2(0, 40)
-	_scene.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scene.enemy_boss = bool(b.get("boss", false))
+	_scene.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	body.add_child(_scene)
-	if not _last_classes.is_empty():
-		_scene.flash(_last_classes.get("a", ""), _last_classes.get("b", ""))
+	# 過招背景只有一張：依當前季節套色調表（客棧內景不套）
+	var terrain := str(args.get("terrain", "desert"))
+	var lut := "" if terrain == "inn" or session == null or session.state == null else "%s_day" % str(session.state.get_value("time.season"))
+	_scene.setup(terrain, a, b, Art.DISCIPLE_SPRITE, str(args.get("enemy_id", b.get("id", ""))), lut)
+	if not _hp_before.is_empty():
+		_scene.player_hp = _hp_before["a"]
+		_scene.enemy_hp = _hp_before["b"]
+
+	# 雙方氣血、內力（左＝徒弟，右＝對手，與場景站位一致）
+	var sp := UI.panel("PanelSand")
+	body.add_child(sp)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 0)
+	sp.add_child(grid)
+	_player_hp = _small_bar("氣血", a["hp"], a["max_hp"], UI.C("vermilion"))
+	_enemy_hp = _small_bar("氣血", b["hp"], b["max_hp"], UI.C("vermilion"))
+	_player_inner = _small_bar("內力", a["inner"], a["max_inner"], UI.C("azure"))
+	_enemy_inner = _small_bar("內力", b["inner"], b["max_inner"], UI.C("azure"))
+	for x in [_player_hp, _enemy_hp, _player_inner, _enemy_inner]:
+		grid.add_child(x)
 
 	_text_panel = UI.panel()
-	_text_panel.custom_minimum_size = Vector2(0, 58)
+	_text_panel.custom_minimum_size = Vector2(0, 56)
+	_text_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_text_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_text_panel.gui_input.connect(_on_text_input)
 	body.add_child(_text_panel)
@@ -63,7 +92,7 @@ func build() -> void:
 		if view.get("clear", false):
 			var cls: String = view.get("opponent_class", "")
 			tag.text = "看清了：【%s】%s" % [UI.CLASS_NAMES.get(cls, cls), view.get("opponent_move_name", "")]
-			tag.add_theme_color_override("font_color", UI.class_color(cls))
+			tag.add_theme_color_override("font_color", UI.class_color(cls).darkened(0.2))
 		else:
 			tag.text = "看不真切……"
 			tag.theme_type_variation = "LabelMuted"
@@ -74,22 +103,8 @@ func build() -> void:
 	match phase:
 		"choose":
 			_text.text = str(view.get("text", ""))
-		"result":
+		"result", "over":
 			_text.text = "\n".join(result_lines)
-		"over":
-			_text.text = "\n".join(result_lines)
-
-	var me := UI.hbox()
-	body.add_child(me)
-	var pn := UI.label(str(a.get("name", "")), "LabelAccent")
-	me.add_child(pn)
-	var bars := UI.vbox(0)
-	bars.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	me.add_child(bars)
-	_player_hp = UI.bar("氣血", float(a["hp"]), float(a["max_hp"]), UI.C("vermilion"))
-	_player_inner = UI.bar("內力", float(a["inner"]), float(a["max_inner"]), UI.C("azure"))
-	bars.add_child(_player_hp)
-	bars.add_child(_player_inner)
 
 	if phase == "over":
 		var r: Dictionary = combat.get_result()
@@ -98,10 +113,13 @@ func build() -> void:
 		var vrow := UI.hbox(4)
 		vrow.alignment = BoxContainer.ALIGNMENT_CENTER
 		body.add_child(vrow)
-		vrow.add_child(UI.label(verdict, "LabelTitle"))
+		var vl := UI.label(verdict, "LabelTitle")
+		if r["won"]:
+			vl.add_theme_color_override("font_color", UI.C("vermilion2"))
+		vrow.add_child(vl)
 		if how != "":
 			var hl := UI.label(how, "LabelMuted")
-			hl.size_flags_vertical = Control.SIZE_SHRINK_END
+			hl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			vrow.add_child(hl)
 		var fin := UI.button("收招", func(): emit_done(combat.get_result()), "ButtonMain")
 		fin.custom_minimum_size = Vector2(0, 20)
@@ -114,26 +132,27 @@ func build() -> void:
 		body.add_child(cont)
 		return
 
-	var grid := GridContainer.new()
-	grid.columns = 2
-	body.add_child(grid)
+	var mgrid := GridContainer.new()
+	mgrid.columns = 2
+	body.add_child(mgrid)
 	_buttons.clear()
 	var moves: Array = view.get("moves", [])
 	for i in 4:
 		var b2: Button
 		if i < moves.size():
 			var m: Dictionary = moves[i]
-			b2 = UI.button("%s\n%s 威%d 耗%d" % [m["name"], m["class_name"], int(m["power"]), int(m["cost"])],
-				_act.bind({"move": m["id"]}))
+			b2 = UI.button("%s\n威%d 耗%d" % [m["name"], int(m["power"]), int(m["cost"])], _act.bind({"move": m["id"]}), "ButtonCard")
 			b2.disabled = not m.get("affordable", true)
-			b2.add_theme_color_override("font_color", UI.class_color(m["class"]).darkened(0.35))
+			b2.icon = Art.ui("seal_%s.png" % m["class"])
+			b2.add_theme_color_override("font_color", UI.C("gamboge0") if m.get("variant", false) else UI.C("ink1"))
 		else:
-			b2 = UI.button("（空）\n未解鎖")
+			b2 = UI.button("（空）\n未解鎖", Callable(), "ButtonCard")
 			b2.disabled = true
+		b2.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b2.custom_minimum_size = Vector2(0, 28)
+		b2.custom_minimum_size = Vector2(0, 30)
 		b2.clip_text = true
-		grid.add_child(b2)
+		mgrid.add_child(b2)
 		_buttons.append(b2)
 	var row := UI.hbox()
 	body.add_child(row)
@@ -153,6 +172,13 @@ func build() -> void:
 	_buttons.append(give)
 
 
+func _small_bar(label_text: String, v, m, c: Color) -> Control:
+	var b = UI.bar(label_text, float(v), float(m), c)
+	b.label_width = 25
+	b.number_width = 16
+	return b
+
+
 func _act(action: Dictionary) -> void:
 	if phase != "choose":
 		return
@@ -160,6 +186,10 @@ func _act(action: Dictionary) -> void:
 	if assist_on and view.get("can_assist", false):
 		act["assist"] = true
 		assist_on = false
+	var shifted_before: bool = combat.boss_shifted
+	var fa: Dictionary = combat.fighter("a")
+	var fb: Dictionary = combat.fighter("b")
+	_hp_before = {"a": float(fa["hp"]) / maxf(1.0, float(fa["max_hp"])), "b": float(fb["hp"]) / maxf(1.0, float(fb["max_hp"]))}
 	var summary: Dictionary = combat.resolve_round(act)
 	var lines: Array = summary.get("lines", [])
 	result_lines = []
@@ -167,8 +197,48 @@ func _act(action: Dictionary) -> void:
 		if str(lines[i]) != "":
 			result_lines.append(str(lines[i]))
 	_last_classes = summary.get("classes", {})
+	var seen: Array = session.cutin_yuanman_seen if session != null and "cutin_yuanman_seen" in session else []
+	last_plan = CutinRules.decide(combat, session.arts, act, summary, shifted_before, seen, Settings.cutin_mode(), cutins_played)
+	cutins_played += last_plan["pre"].size() + last_plan["post"].size()
 	phase = "over" if combat.is_over() else "result"
 	rebuild()
+	_present(summary, last_plan)  # 不等待：演出在背景播放，邏輯狀態已經更新
+
+
+## 一回合的演出：完整 cut-in（出招前）→ 場景出招／受擊／短演出 → 頭目換招 cut-in。
+func _present(summary: Dictionary, plan: Dictionary) -> void:
+	presenting = true
+	var scene = _scene
+	for spec in plan["pre"]:
+		await _play_cutin(spec)
+	if is_instance_valid(scene) and scene.is_inside_tree():
+		scene.present(summary, plan["short"])
+		await scene.round_presented
+		if is_instance_valid(scene):
+			var fa: Dictionary = combat.fighter("a")
+			var fb: Dictionary = combat.fighter("b")
+			scene.player_hp = float(fa["hp"]) / maxf(1.0, float(fa["max_hp"]))
+			scene.enemy_hp = float(fb["hp"]) / maxf(1.0, float(fb["max_hp"]))
+	for spec in plan["post"]:
+		await _play_cutin(spec)
+	_hp_before = {}
+	presenting = false
+
+
+func _play_cutin(spec: Dictionary) -> void:
+	if not is_inside_tree() or _cutin == null:
+		return
+	var s := spec.duplicate()
+	s["portrait_id"] = Art.DISCIPLE_SPRITE if spec["side"] == "a" else str(args.get("enemy_id", combat.fighter("b").get("id", "")))
+	await _cutin.play(s)
+
+
+## 截圖用：停在一個完整 cut-in 的停留畫面。
+func preview_cutin(spec: Dictionary = {}) -> void:
+	var s := {"side": "a", "kind": "variant", "name": "連環三擊", "cls": "gang", "yuanman": false, "sec": 1.0,
+		"portrait_id": Art.DISCIPLE_SPRITE}
+	s.merge(spec, true)
+	_cutin.pose(s, 0.5)
 
 
 func _toggle_assist() -> void:
@@ -184,12 +254,15 @@ func _on_text_input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if phase == "result" and event.is_action_pressed("ui_accept"):
+	if phase == "result" and event.is_action_pressed("ui_accept") and not (_cutin != null and _cutin.playing):
 		_next_round()
 
 
 func _next_round() -> void:
+	if phase != "result":
+		return
 	view = combat.begin_round()
 	phase = "choose"
 	result_lines = []
+	_hp_before = {}
 	rebuild()

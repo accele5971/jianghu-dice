@@ -1,0 +1,368 @@
+{
+ "cell": 32,
+ "layout": "4 欄 × 10 列；列順序見 rows（下、左、右、上）",
+ "rows": [
+  "walk_down",
+  "walk_left",
+  "walk_right",
+  "walk_up",
+  "attack_down",
+  "attack_left",
+  "attack_right",
+  "attack_up",
+  "hurt",
+  "idle_down+knockdown"
+ ],
+ "fps": {
+  "walk": 6,
+  "attack": 10,
+  "idle": 3
+ },
+ "anchor": [
+  16,
+  30
+ ],
+ "anchor_note": "腳底點（格內座標，腳底在格底往上 1 px）",
+ "sprites": {
+  "bandit_chief": {
+   "file": "bandit_chief.png",
+   "cell": 32,
+   "columns": 4,
+   "rows": [
+    "walk_down",
+    "walk_left",
+    "walk_right",
+    "walk_up",
+    "attack_down",
+    "attack_left",
+    "attack_right",
+    "attack_up",
+    "hurt",
+    "idle_down+knockdown"
+   ],
+   "frames": {
+    "walk": 4,
+    "attack": 4,
+    "hurt": 1,
+    "idle": 3,
+    "knockdown": 1
+   },
+   "fps": {
+    "walk": 6,
+    "attack": 10,
+    "idle": 3
+   },
+   "anchor": [
+    16,
+    30
+   ],
+   "facing_note": "右向列為左向列的鏡像後重新打光；過招玩家用 right、敵人用 left。"
+  },
+  "disciple_f": {
+   "file": "disciple_f.png",
+   "cell": 32,
+   "columns": 4,
+   "rows": [
+    "walk_down",
+    "walk_left",
+    "walk_right",
+    "walk_up",
+    "attack_down",
+    "attack_left",
+    "attack_right",
+    "attack_up",
+    "hurt",
+    "idle_down+knockdown"
+   ],
+   "frames": {
+    "walk": 4,
+    "attack": 4,
+    "hurt": 1,
+    "idle": 3,
+    "knockdown": 1
+   },
+   "fps": {
+    "walk": 6,
+    "attack": 10,
+    "idle": 3
+   },
+   "anchor": [
+    16,
+    30
+   ],
+   "facing_note": "右向列為左向列的鏡像後重新打光；過招玩家用 right、敵人用 left。"
+  },
+  "disciple_m": {
+   "file": "disciple_m.png",
+   "cell": 32,
+   "columns": 4,
+   "rows": [
+    "walk_down",
+    "walk_left",
+    "walk_right",
+    "walk_up",
+    "attack_down",
+    "attack_left",
+    "attack_right",
+    "attack_up",
+    "hurt",
+    "idle_down+knockdown"
+   ],
+   "frames": {
+    "walk": 4,
+    "attack": 4,
+    "hurt": 1,
+    "idle": 3,
+    "knockdown": 1
+   },
+   "fps": {
+    "walk": 6,
+    "attack": 10,
+    "idle": 3
+   },
+   "anchor": [
+    16,
+    30
+   ],
+   "facing_note": "右向列為左向列的鏡像後重新打光；過招玩家用 right、敵人用 left。"
+  },
+  "drunkard": {
+   "file": "drunkard.png",
+   "cell": 32,
+   "columns": 4,
+   "rows": [
+    "walk_down",
+    "walk_left",
+    "walk_right",
+    "walk_up",
+    "attack_down",
+    "attack_left",
+    "attack_right",
+    "attack_up",
+    "hurt",
+    "idle_down+knockdown"
+   ],
+   "frames": {
+    "walk": 4,
+    "attack": 4,
+    "hurt": 1,
+    "idle": 3,
+    "knockdown": 1
+   },
+   "fps": {
+    "walk": 6,
+    "attack": 10,
+    "idle": 3
+   },
+   "anchor": [
+    16,
+    30
+   ],
+   "facing_note": "右向列為左向列的鏡像後重新打光；過招玩家用 right、敵人用 left。"
+  },
+  "horse_bandit": {
+   "file": "horse_bandit.png",
+   "cell": 32,
+   "columns": 4,
+   "rows": [
+    "walk_down",
+    "walk_left",
+    "walk_right",
+    "walk_up",
+    "attack_down",
+    "attack_left",
+    "attack_right",
+    "attack_up",
+    "hurt",
+    "idle_down+knockdown"
+   ],
+   "frames": {
+    "walk": 4,
+    "attack": 4,
+    "hurt": 1,
+    "idle": 3,
+    "knockdown": 1
+   },
+   "fps": {
+    "walk": 6,
+    "attack": 10,
+    "idle": 3
+   },
+   "anchor": [
+    16,
+    30
+   ],
+   "facing_note": "右向列為左向列的鏡像後重新打光；過招玩家用 right、敵人用 left。"
+  },
+  "lei_zhenyue": {
+   "file": "lei_zhenyue.png",
+   "cell": 32,
+   "columns": 4,
+   "rows": [
+    "walk_down",
+    "walk_left",
+    "walk_right",
+    "walk_up",
+    null,
+    null,
+    null,
+    null,
+    null,
+    "idle_down"
+   ],
+   "frames": {
+    "walk": 4,
+    "attack": 0,
+    "hurt": 0,
+    "idle": 3,
+    "knockdown": 0
+   },
+   "fps": {
+    "walk": 6,
+    "attack": 10,
+    "idle": 3
+   },
+   "anchor": [
+    16,
+    30
+   ],
+   "facing_note": "右向列為左向列的鏡像後重新打光；過招玩家用 right、敵人用 left。"
+  },
+  "pei_jiuniang": {
+   "file": "pei_jiuniang.png",
+   "cell": 32,
+   "columns": 4,
+   "rows": [
+    "walk_down",
+    "walk_left",
+    "walk_right",
+    "walk_up",
+    null,
+    null,
+    null,
+    null,
+    null,
+    "idle_down"
+   ],
+   "frames": {
+    "walk": 4,
+    "attack": 0,
+    "hurt": 0,
+    "idle": 3,
+    "knockdown": 0
+   },
+   "fps": {
+    "walk": 6,
+    "attack": 10,
+    "idle": 3
+   },
+   "anchor": [
+    16,
+    30
+   ],
+   "facing_note": "右向列為左向列的鏡像後重新打光；過招玩家用 right、敵人用 left。"
+  },
+  "sand_wolf": {
+   "file": "sand_wolf.png",
+   "cell": 32,
+   "columns": 4,
+   "rows": [
+    "walk_down",
+    "walk_left",
+    "walk_right",
+    "walk_up",
+    "attack_down",
+    "attack_left",
+    "attack_right",
+    "attack_up",
+    "hurt",
+    "idle_down+knockdown"
+   ],
+   "frames": {
+    "walk": 4,
+    "attack": 4,
+    "hurt": 1,
+    "idle": 3,
+    "knockdown": 1
+   },
+   "fps": {
+    "walk": 6,
+    "attack": 10,
+    "idle": 3
+   },
+   "anchor": [
+    16,
+    30
+   ],
+   "facing_note": "右向列為左向列的鏡像後重新打光；過招玩家用 right、敵人用 left。"
+  },
+  "shen_hanzhou": {
+   "file": "shen_hanzhou.png",
+   "cell": 32,
+   "columns": 4,
+   "rows": [
+    "walk_down",
+    "walk_left",
+    "walk_right",
+    "walk_up",
+    "attack_down",
+    "attack_left",
+    "attack_right",
+    "attack_up",
+    "hurt",
+    "idle_down+knockdown"
+   ],
+   "frames": {
+    "walk": 4,
+    "attack": 4,
+    "hurt": 1,
+    "idle": 3,
+    "knockdown": 1
+   },
+   "fps": {
+    "walk": 6,
+    "attack": 10,
+    "idle": 3
+   },
+   "anchor": [
+    16,
+    30
+   ],
+   "facing_note": "右向列為左向列的鏡像後重新打光；過招玩家用 right、敵人用 left。"
+  },
+  "thug": {
+   "file": "thug.png",
+   "cell": 32,
+   "columns": 4,
+   "rows": [
+    "walk_down",
+    "walk_left",
+    "walk_right",
+    "walk_up",
+    "attack_down",
+    "attack_left",
+    "attack_right",
+    "attack_up",
+    "hurt",
+    "idle_down+knockdown"
+   ],
+   "frames": {
+    "walk": 4,
+    "attack": 4,
+    "hurt": 1,
+    "idle": 3,
+    "knockdown": 1
+   },
+   "fps": {
+    "walk": 6,
+    "attack": 10,
+    "idle": 3
+   },
+   "anchor": [
+    16,
+    30
+   ],
+   "facing_note": "右向列為左向列的鏡像後重新打光；過招玩家用 right、敵人用 left。"
+  }
+ }
+}

@@ -1,0 +1,110 @@
+{
+ "_doc": "動態圖層（docs/dev/art_bg.md）。tileable 圖層：介面以 scroll（px/秒，原生解析度）持續捲動貼圖、以 fps 輪播格數；sprite 圖層：以左上角對齊背景 manifest 的錨點（anchor_offset 為相對錨點的偏移）。",
+ "anims": {
+  "snow_far": {
+   "frames": 4,
+   "size": [
+    180,
+    140
+   ],
+   "fps": 3,
+   "tileable": true,
+   "scroll": [
+    -2,
+    10
+   ],
+   "loop": true
+  },
+  "snow_near": {
+   "frames": 4,
+   "size": [
+    180,
+    140
+   ],
+   "fps": 4,
+   "tileable": true,
+   "scroll": [
+    -5,
+    24
+   ],
+   "loop": true
+  },
+  "leaves": {
+   "frames": 4,
+   "size": [
+    180,
+    140
+   ],
+   "fps": 4,
+   "tileable": true,
+   "scroll": [
+    -8,
+    14
+   ],
+   "loop": true
+  },
+  "candle": {
+   "frames": 4,
+   "size": [
+    5,
+    6
+   ],
+   "fps": 6,
+   "loop": true,
+   "anchor_offset": [
+    0,
+    0
+   ],
+   "note": "蓋在背景 anchors.candles；第 0 格與背景靜態燭火相同"
+  },
+  "lantern": {
+   "frames": 4,
+   "size": [
+    5,
+    8
+   ],
+   "fps": 4,
+   "loop": true,
+   "anchor_offset": [
+    0,
+    0
+   ],
+   "note": "蓋在背景 anchors.lanterns（左上角）；只在夜晚版本使用"
+  },
+  "slash": {
+   "frames": 3,
+   "size": [
+    32,
+    24
+   ],
+   "fps": 12,
+   "loop": false,
+   "note": "過招出招時疊在出招者前方，朝右；朝左時水平翻轉"
+  }
+ },
+ "files": [
+  "candle_0.png",
+  "candle_1.png",
+  "candle_2.png",
+  "candle_3.png",
+  "lantern_0.png",
+  "lantern_1.png",
+  "lantern_2.png",
+  "lantern_3.png",
+  "leaves_0.png",
+  "leaves_1.png",
+  "leaves_2.png",
+  "leaves_3.png",
+  "slash_0.png",
+  "slash_1.png",
+  "slash_2.png",
+  "snow_far_0.png",
+  "snow_far_1.png",
+  "snow_far_2.png",
+  "snow_far_3.png",
+  "snow_near_0.png",
+  "snow_near_1.png",
+  "snow_near_2.png",
+  "snow_near_3.png"
+ ]
+}
