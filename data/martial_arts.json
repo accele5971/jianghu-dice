@@ -1,0 +1,416 @@
+{
+  "_doc": "武學資料。企劃數字（相剋係數、熟練度門檻與係數、實戰 +3、寒江點雪 20/8/-20%、焚心掌 ×1.2）照 03_武學系統.md；其餘為可調的自由參數，見 docs/dev/combat.md。文案中 {actor} 為出招者、{target} 為對手。",
+  "classes": {
+    "gang": {"name": "剛", "attr": "attr.constitution", "beats": "rou"},
+    "rou": {"name": "柔", "attr": "attr.insight", "beats": "kuai"},
+    "kuai": {"name": "快", "attr": "attr.agility", "beats": "gang"}
+  },
+  "weapons": {"sword": "劍", "blade": "刀", "palm": "掌", "grapple": "擒拿", "hidden": "暗器"},
+  "art_types": {"move": "外功招式", "inner": "內功心法", "light": "輕功身法", "misc": "奇門雜學"},
+  "sources": {
+    "start": "開局自帶",
+    "master": "師門傳授",
+    "npc": "人物指點",
+    "manual": "闖蕩秘笈",
+    "evil_manual": "邪派秘笈",
+    "encounter": "奇遇",
+    "story": "主線事件"
+  },
+  "proficiency_tiers": [
+    {"id": "chukui", "name": "初窺", "xp": 0, "coef": 0.8, "unlock_slots": [1]},
+    {"id": "xiaocheng", "name": "小成", "xp": 60, "coef": 1.0, "unlock_slots": [2, 3]},
+    {"id": "dacheng", "name": "大成", "xp": 180, "coef": 1.2, "unlock_slots": [4]},
+    {"id": "yuanman", "name": "圓滿", "xp": 400, "coef": 1.4, "unlock_slots": []}
+  ],
+  "favor_segment_thresholds": [0, 20, 40, 60, 80],
+  "combat": {
+    "counter_coef": 1.5,
+    "countered_coef": 0.6,
+    "same_coef": 1.0,
+    "same_class_higher_inner_mult": 1.2,
+    "same_class_initiative_mult": 1.1,
+    "combo_ratio": 0.5,
+    "deflect_ratio": 0.5,
+    "vs_guard_coef": 1.0,
+    "xp_per_use": 3,
+    "max_rounds": 30,
+    "max_slots": 4,
+    "clarity": {"base": 0.1, "per_insight": 0.004, "per_insight_diff": 0.01, "min": 0.1, "max": 0.95},
+    "inner": {"base_max": 20, "per_inner_power": 0.5, "regen_per_round": 2},
+    "guard": {"restore": 15, "damage_mult": 0.5},
+    "initiative": {"jitter": 10.0},
+    "spare": {"max_opponent_hp_ratio": 0.5, "chivalry": 2},
+    "evil": {"per_use": 1, "first_use_flag": "flag.used_evil_art"},
+    "boss_shift_hp_ratio": 0.5
+  },
+  "generic_text": {
+    "guard_clear": "{actor}腳步後撤，雙手護在胸前，看樣子是要穩住陣腳、先調勻氣息。",
+    "guard_vague": "{actor}往後退了半步。",
+    "guard_result": "{actor}收招回守，護住周身要害，趁隙調勻內息。",
+    "gang_clear": "{actor}沉肩坐馬，周身勁力往一處收，顯是要硬碰硬地出一記重手。",
+    "gang_vague": "{actor}肩頭一沉。",
+    "rou_clear": "{actor}出手極緩，勢含不吐，像是要等對手先撞上來再借力。",
+    "rou_vague": "{actor}手勢一緩。",
+    "kuai_clear": "{actor}足尖點地，身形前傾，分明要搶在人先出手。",
+    "kuai_vague": "{actor}腳下一動。",
+    "counter": "{actor}這一招正克{target}來勢，{target}招式未成已被打散。",
+    "countered": "{actor}這一招被{target}看破，反吃了一記虧。",
+    "same": "{actor}與{target}招式同路，硬碰一記，各自退開。",
+    "vs_guard": "{actor}一招攻到，{target}守得嚴密，只卸去了幾分。",
+    "dodge": "{target}身形一晃，竟將這一招閃了開去。",
+    "combo": "{actor}得勢不饒人，順勢又補上一招。",
+    "variant_switch": "{actor}見勢不對，招到中途陡然一變。",
+    "boss_shift": "{actor}氣息一變，出手路數與先前大不相同。",
+    "spare": "{actor}收招而立，點到為止，沒有再逼{target}。",
+    "yield": "{actor}拱手認輸。",
+    "subdued": "{target}被制住要穴，一時動彈不得。",
+    "assist_strike": "{actor}從旁出手相助，一招逼向{target}。",
+    "assist_heal": "{actor}搶上一步，替同伴推宮過血，止住了傷勢。",
+    "poison_tick": "{actor}傷口發黑，毒性發作。",
+    "internal_tick": "{actor}內息翻湧，似受了內傷。",
+    "damage_line": "（{a_name} 氣血 {a_hp}／{a_max}，{b_name} 氣血 {b_hp}／{b_max}）"
+  },
+  "companions": {
+    "pei_jiuniang": {"name": "裴九娘", "assist": "strike", "class": "gang", "power": 22, "attr": 50},
+    "bai_zhiqiu": {"name": "白知秋", "assist": "heal", "heal": 30},
+    "lei_zhenyue": {"name": "雷震岳", "assist": "strike", "class": "gang", "power": 24, "attr": 60},
+    "ye_tan": {"name": "夜曇", "assist": "strike", "class": "kuai", "power": 22, "attr": 55},
+    "lu_qingshan": {"name": "陸青衫", "assist": "strike", "class": "rou", "power": 20, "attr": 55, "subdue": true},
+    "wen_xiaolou": {"name": "溫小樓", "assist": "none"}
+  },
+  "arts": {
+    "basic_fist": {
+      "name": "基礎拳腳", "type": "move", "class": "gang", "weapon": "palm",
+      "source": "start", "source_note": "開局自帶", "evil": false,
+      "requirements": [], "requirements_note": "無",
+      "special": {"all_moves_unlocked": true}, "special_note": "威力低、不耗內力；三招一開始即可用（教學需要，見 combat.md 假設）",
+      "moves": [
+        {"id": "chong_quan", "name": "沖拳", "slot": 1, "class": "gang", "power": 12, "cost": 0, "effect": {},
+         "text": {
+           "clear": "{actor}馬步一沉，右拳收在腰間，肩背繃得像拉滿的弓，顯是要硬碰硬地轟出一拳。",
+           "vague": "{actor}腳下一頓，肩頭微微一聳。",
+           "counter": "{actor}一拳直搗中宮，{target}那輕飄飄的卸勁架不住這股蠻力，胸口一悶，連退三步。",
+           "countered": "{actor}拳頭才出，{target}已側身搶進，手刀斬在{actor}肘彎，這一拳登時軟了半截。",
+           "same": "{actor}與{target}拳腳相交，砰的一聲悶響，兩人各自晃了一晃，誰也沒討到便宜。"}},
+        {"id": "tui_zhang", "name": "推掌", "slot": 2, "class": "rou", "power": 11, "cost": 0, "effect": {},
+         "text": {
+           "clear": "{actor}雙掌虛按，掌心朝外緩緩畫圓，腳下不丁不八，像是在等人撞上來。",
+           "vague": "{actor}雙手一沉，似有若無地晃了晃。",
+           "counter": "{target}出手雖快，{actor}順勢一推一帶，把那股勁道引向一旁，反手一掌按在他肩頭。",
+           "countered": "{actor}掌勢剛圓，{target}一股剛猛之力已直撞進來，推掌被硬生生壓扁，手臂一陣痠麻。",
+           "same": "{actor}與{target}掌掌相黏，你推我卸，轉了半圈仍分不出高下，只得各自撤手。"}},
+        {"id": "sao_tui", "name": "掃腿", "slot": 3, "class": "kuai", "power": 11, "cost": 0, "effect": {},
+         "text": {
+           "clear": "{actor}重心悄悄移到左腳，右膝微屈，眼角瞟著對手下盤，分明想搶一記快腿。",
+           "vague": "{actor}腳尖在地上輕輕一點。",
+           "counter": "{target}重手還沒蓄足，{actor}一腿已掃中他腳踝，{target}踉蹌半步，招式全亂了。",
+           "countered": "{actor}腿才掃出，{target}卻似早有預料，輕輕一撥便卸開，順手將{actor}帶了個趔趄。",
+           "same": "兩人都搶快，{actor}的腿和{target}的手在半空一碰即分，各自被震得退開一步。"}},
+        {"id": "lianhuan_sanji", "name": "連環三擊", "slot": 4, "variant": true, "class": "gang", "power": 14, "cost": 0, "effect": {},
+         "text": {
+           "clear": "{actor}深吸一口氣，雙拳一前一後護住胸腹，拳風未出，已隱隱有連綿不絕之勢。",
+           "vague": "{actor}雙拳一握，指節微響。",
+           "counter": "{actor}一拳接一拳，三記連環砸下，{target}的卸勁之法撐不到第三拳便被打散。",
+           "countered": "{actor}第一拳才出，{target}已搶先點中他手腕，後兩拳硬生生憋了回去。",
+           "same": "{actor}三拳連發，{target}也硬碰硬地接下，拳影交錯間兩人同時悶哼一聲，各退半步。"}}
+      ]
+    },
+    "fengsha_blade": {
+      "name": "風沙刀法", "type": "move", "class": "gang", "weapon": "blade",
+      "source": "npc", "source_note": "雷震岳情誼第 3 段", "evil": false,
+      "requirements": [{"key": "favor.lei_zhenyue", "gte": 40}, {"key": "attr.constitution", "gte": 40}],
+      "requirements_note": "情誼第 3 段、根骨 40",
+      "special": {"guard_break": true}, "special_note": "破防：無視對手守勢",
+      "moves": [
+        {"id": "damo_guyan", "name": "大漠孤煙", "slot": 1, "class": "gang", "power": 22, "cost": 8, "effect": {},
+         "text": {
+           "clear": "{actor}單刀豎在身前，刀背貼著小臂，一股沉雄氣勢直衝而上，像要一刀劈開漫天風沙。",
+           "vague": "{actor}握緊刀柄，刀身一立。",
+           "counter": "{actor}一刀直劈而下，{target}想以柔勁卸開，卻被這股剛猛刀氣連人帶招劈退五步。",
+           "countered": "{actor}刀才舉起，{target}身形一晃已到眼前，指尖點中他腕上，刀勢頓時一滯。",
+           "same": "{actor}一刀劈出，{target}也硬接硬架，兵刃一撞，震得滿地黃沙飛揚，各退一步。"}},
+        {"id": "juandi_huangsha", "name": "捲地黃沙", "slot": 2, "class": "gang", "power": 20, "cost": 7, "effect": {},
+         "text": {
+           "clear": "{actor}刀尖拖地劃出一道沙痕，腰身擰轉蓄勢，看來要一刀由下而上，連沙帶土捲起。",
+           "vague": "{actor}刀尖點地，腳下沙塵微揚。",
+           "counter": "{actor}一刀捲地而起，沙塵撲面，{target}的柔勁還沒使開，已被刀背撞得胸口發悶。",
+           "countered": "{actor}刀尖才離地，{target}已搶先一步踏住刀背，順勢一腳踢在{actor}膝彎上。",
+           "same": "{actor}捲刀而上，{target}亦以重手相迎，刀風與勁風攪在一處，兩人都被沙塵迷了眼。"}},
+        {"id": "huifeng_fuliu", "name": "回風拂柳", "slot": 3, "class": "rou", "power": 17, "cost": 6, "effect": {},
+         "text": {
+           "clear": "{actor}刀勢忽然一軟，刀身斜斜下垂，身子隨風擺動，像是要順著對手的來勢走。",
+           "vague": "{actor}刀身一斜，身子晃了晃。",
+           "counter": "{target}一招快攻刺來，{actor}刀隨風轉，刀背一磕將來勢帶偏，刀鋒順勢拂過他臂膀。",
+           "countered": "{actor}刀勢方軟，{target}一記沉猛重擊直壓下來，柳枝再柔也經不起這一壓，虎口迸裂。",
+           "same": "{actor}以柔刀迎上，{target}也是借力打力，兩人推來卸去，終究誰也沒借到誰的力。"}},
+        {"id": "changhe_luori", "name": "長河落日", "slot": 4, "variant": true, "class": "gang", "power": 26, "cost": 12, "effect": {},
+         "text": {
+           "clear": "{actor}刀鋒映著日光，雙手握刀緩緩高舉，氣勢沉凝如長河將傾，殺意盡數凝在刀上。",
+           "vague": "{actor}雙手握刀，緩緩舉起。",
+           "counter": "{actor}一刀如長河落日般斬下，{target}的卸勁之法在這一刀前全無用處，被劈得踉蹌倒退。",
+           "countered": "{actor}刀勢未盡，{target}已閃身搶進，一指點在刀柄之上，整條手臂頓時一麻。",
+           "same": "{actor}長刀斬落，{target}也傾力相抗，兩股剛勁硬撞，各自氣血翻湧，同時退開。"}}
+      ]
+    },
+    "fenxin_palm": {
+      "name": "焚心掌", "type": "move", "class": "gang", "weapon": "palm",
+      "source": "evil_manual", "source_note": "赤崖谷或西涼城黑市", "evil": true,
+      "requirements": [{"key": "align.evil", "gte": 40}],
+      "requirements_note": "邪道值 40",
+      "special": {"power_mult": 1.2, "internal_injury": {"inner": 5, "turns": 3}}, "special_note": "威力 ×1.2、附內傷；每次使用增加邪道值",
+      "moves": [
+        {"id": "move1", "name": "焚心掌・第一式（待命名）", "slot": 1, "class": "gang", "power": 20, "cost": 9, "effect": {}, "todo": true},
+        {"id": "move2", "name": "焚心掌・第二式（待命名）", "slot": 2, "class": "gang", "power": 22, "cost": 10, "effect": {}, "todo": true},
+        {"id": "move3", "name": "焚心掌・第三式（待命名）", "slot": 3, "class": "kuai", "power": 18, "cost": 8, "effect": {}, "todo": true},
+        {"id": "variant", "name": "焚心掌・變招（待命名）", "slot": 4, "variant": true, "class": "gang", "power": 26, "cost": 13, "effect": {}, "todo": true}
+      ]
+    },
+    "shisan_qinna": {
+      "name": "十三擒拿手", "type": "move", "class": "rou", "weapon": "grapple",
+      "source": "npc", "source_note": "陸青衫情誼第 3 段", "evil": false,
+      "requirements": [{"key": "favor.lu_qingshan", "gte": 40}, {"key": "align.chivalry", "gte": 20}],
+      "requirements_note": "情誼第 3 段、俠義值 20",
+      "special": {"subdue": true}, "special_note": "命中後可制住對手，直接「點到為止」",
+      "moves": [
+        {"id": "move1", "name": "擒拿手・第一式（待命名）", "slot": 1, "class": "rou", "power": 15, "cost": 6, "effect": {}, "todo": true},
+        {"id": "move2", "name": "擒拿手・第二式（待命名）", "slot": 2, "class": "rou", "power": 17, "cost": 7, "effect": {}, "todo": true},
+        {"id": "move3", "name": "擒拿手・第三式（待命名）", "slot": 3, "class": "gang", "power": 18, "cost": 7, "effect": {}, "todo": true},
+        {"id": "variant", "name": "擒拿手・變招（待命名）", "slot": 4, "variant": true, "class": "rou", "power": 21, "cost": 10, "effect": {}, "todo": true}
+      ]
+    },
+    "liuyun_sword": {
+      "name": "流雲劍", "type": "move", "class": "rou", "weapon": "sword",
+      "source": "manual", "source_note": "七里烽燧（擊敗神秘劍客）", "evil": false,
+      "requirements": [{"key": "attr.insight", "gte": 40}],
+      "requirements_note": "悟性 40",
+      "special": {"deflect": true}, "special_note": "被克制時仍可卸去一半傷害",
+      "moves": [
+        {"id": "xingyun_chuxiu", "name": "行雲出岫", "slot": 1, "class": "rou", "power": 18, "cost": 6, "effect": {},
+         "text": {
+           "clear": "{actor}劍尖低垂，劍身隨呼吸輕輕起伏，身形鬆而不散，像一片靜靜等風的雲。",
+           "vague": "{actor}長劍一垂，神色淡然。",
+           "counter": "{target}搶攻而至，{actor}劍隨身走，輕輕一黏便引開來勢，劍鋒順勢在他臂上劃過。",
+           "countered": "{actor}劍意綿綿，{target}卻一招沉猛劈下，雲勢再柔也托不住千鈞，{actor}被震退數步。",
+           "same": "{actor}以柔勁迎上，{target}也以柔相應，兩劍相黏繞了數圈，誰也卸不動誰，只得分開。"}},
+        {"id": "liuyun_huixiu", "name": "流雲回袖", "slot": 2, "class": "rou", "power": 16, "cost": 5, "effect": {},
+         "text": {
+           "clear": "{actor}左袖輕拂，劍藏袖底，腳下踏著碎步打轉，分明想借對方之力反打回去。",
+           "vague": "{actor}衣袖一拂，腳步微移。",
+           "counter": "{target}一招疾攻撞進袖影，{actor}袖底劍光一吐，借他來勢反削而回，{target}收招不及。",
+           "countered": "{actor}袖影才起，{target}已一掌硬劈而下，袖子被震得獵獵作響，劍勢全被壓住。",
+           "same": "{actor}袖裡藏劍，{target}也以守代攻，兩人繞著對方走了一圈，各自都沒找到破綻。"}},
+        {"id": "baiyun_duanfeng", "name": "白雲斷峰", "slot": 3, "class": "kuai", "power": 19, "cost": 7, "effect": {},
+         "text": {
+           "clear": "{actor}劍勢忽然一收，腳尖點地，整個人像斷崖前的雲氣般驟然向前衝來。",
+           "vague": "{actor}腳尖點地，衣襬飄起。",
+           "counter": "{target}正要發力，{actor}已一劍穿雲而至，劍尖點中他手背，那一記重手只發了一半。",
+           "countered": "{actor}劍去如電，{target}卻好整以暇地一撥一帶，劍勢被引偏三尺，反露出了空門。",
+           "same": "{actor}搶身疾刺，{target}也以快對快，兩人劍影一觸即分，衣袖上各自多了一道口子。"}},
+        {"id": "yunjuan_qianzhong", "name": "雲捲千重", "slot": 4, "variant": true, "class": "rou", "power": 23, "cost": 11, "effect": {},
+         "text": {
+           "clear": "{actor}長劍畫出一圈又一圈弧光，層層疊疊，像山間雲氣捲起，要把人整個裹進去。",
+           "vague": "{actor}劍光繞身，看不清劍路。",
+           "counter": "{target}一招快攻刺進劍圈，被層層雲勁捲住，{actor}劍鋒一吐，{target}肩頭登時見紅。",
+           "countered": "{actor}劍圈才成，{target}一記重手當中劈開，雲氣四散，{actor}被逼得倒退三步。",
+           "same": "{actor}劍圈層層捲來，{target}以柔對柔，兩股勁力在劍圈中互相消磨，最後同時撤劍。"}}
+      ]
+    },
+    "chunshui_palm": {
+      "name": "春水綿掌", "type": "move", "class": "rou", "weapon": "palm",
+      "source": "manual", "source_note": "無名古剎（需答出老僧三問）", "evil": false,
+      "requirements": [{"key": "attr.inner_power", "gte": 40}],
+      "requirements_note": "內力 40",
+      "special": {"drain_inner": 8}, "special_note": "命中時扣除對手內力",
+      "moves": [
+        {"id": "chunshui_chusheng", "name": "春水初生", "slot": 1, "class": "rou", "power": 16, "cost": 5, "effect": {},
+         "text": {
+           "clear": "{actor}雙掌平推，掌勢緩得像春水漫過河灘，看似無力，卻隱隱帶著一股吸扯之意。",
+           "vague": "{actor}雙掌緩緩推出。",
+           "counter": "{target}一招疾攻撞進掌心，{actor}掌勢一化一吸，{target}只覺勁力如泥牛入海，被卸得乾乾淨淨。",
+           "countered": "{actor}掌勢緩緩推出，{target}卻一記重掌硬撞而來，綿勁被一舉沖散，{actor}胸口一熱。",
+           "same": "{actor}以綿掌相迎，{target}也以柔對柔，四掌相黏，兩股內勁在掌心轉了數轉才散去。"}},
+        {"id": "mianli_cangzhen", "name": "綿裡藏針", "slot": 2, "class": "rou", "power": 19, "cost": 7, "effect": {},
+         "text": {
+           "clear": "{actor}掌心微凹，五指輕攏，掌緣卻隱有勁風，柔中藏著一點不易察覺的鋒芒。",
+           "vague": "{actor}五指微攏，掌心向前。",
+           "counter": "{target}快手攻到，{actor}掌心一黏便化去來勢，藏在綿勁裡的暗勁猛然吐出，正中他心口。",
+           "countered": "{actor}掌中暗勁未吐，{target}一拳硬砸而至，綿掌被砸得變形，暗勁反震回自己臂上。",
+           "same": "{actor}綿掌藏勁，{target}也是一般心思，兩人掌力在半空互相試探，誰也不肯先吐勁。"}},
+        {"id": "luohua_liushui", "name": "落花流水", "slot": 3, "class": "kuai", "power": 17, "cost": 6, "effect": {},
+         "text": {
+           "clear": "{actor}忽然腳下一錯，雙掌翻飛如落花，掌影虛實難辨，竟是要搶快的路子。",
+           "vague": "{actor}腳步一錯，掌影翻飛。",
+           "counter": "{target}蓄著重手尚未發出，{actor}的掌影已如落花般拍在他肩臂之上，一連拍了三掌。",
+           "countered": "{actor}掌影翻飛搶攻，{target}卻不慌不忙，雙手一圈便將落花掌影盡數攬住，反推回來。",
+           "same": "{actor}掌影如雨，{target}也是快手迎上，掌掌相碰噼啪作響，各自手掌都拍得通紅。"}},
+        {"id": "yijiang_chunshui", "name": "一江春水", "slot": 4, "variant": true, "class": "rou", "power": 22, "cost": 10, "effect": {},
+         "text": {
+           "clear": "{actor}深深吸氣，雙掌一合再分，掌勢如大江東去，連綿不絕，要把人捲進漩渦之中。",
+           "vague": "{actor}雙掌一合，氣息悠長。",
+           "counter": "{target}一招快攻刺入掌勢，便如落進江心漩渦，越掙越深，被{actor}一掌送出丈外。",
+           "countered": "{actor}掌勢正要成形，{target}一記重手橫衝直撞，江水再長也擋不住這一撞，踉蹌後退。",
+           "same": "{actor}的掌勢連綿如江，{target}也以綿勁迎上，兩道暗流相撞，終究化作一陣清風散去。"}}
+      ]
+    },
+    "hanzhou_sword": {
+      "name": "寒舟劍法", "type": "move", "class": "kuai", "weapon": "sword",
+      "source": "master", "source_note": "師門（沈寒舟），師徒情誼「託付」", "evil": false,
+      "requirements": [{"key": "bond.master", "gte": 60}, {"key": "attr.agility", "gte": 40}],
+      "requirements_note": "師徒情誼「託付」、身法 40",
+      "special": {"combo": true}, "special_note": "克制時可連擊一次",
+      "moves": [
+        {"id": "hanjiang_dianxue", "name": "寒江點雪", "slot": 1, "class": "kuai", "power": 20, "cost": 8,
+         "effect": {"initiative_down": 0.2}, "effect_note": "下回合對手先手判定 -20%",
+         "requirements": [{"key": "attr.agility", "gte": 40}, {"key": "bond.master", "gte": 60}],
+         "text": {
+           "clear": "{actor}劍尖斜指地面，手腕輕輕一抖，劍刃上寒光點點，似要搶在對手之前出手。",
+           "vague": "{actor}手中長劍微微一顫。",
+           "counter": "{actor}不待{target}勁力發足，劍尖已點向他腕間。{target}想收招已然不及，袖口被劃開一道口子。",
+           "countered": "{actor}劍尖疾點而至，{target}卻不閃不避，袖袍一捲便將劍勢引偏，{actor}只刺中一片空處。",
+           "same": "{actor}劍如點雪，{target}也搶著出手，兩道快影交錯而過，各自衣角都添了一道裂口。"}},
+        {"id": "guzhou_hengdu", "name": "孤舟橫渡", "slot": 2, "class": "kuai", "power": 18, "cost": 6, "effect": {},
+         "text": {
+           "clear": "{actor}身形一側，劍身平平橫在胸前，足尖暗暗蓄勁，看來要借一步搶身橫斬。",
+           "vague": "{actor}側過身子，劍光一晃。",
+           "counter": "{target}招式還沒使老，{actor}已如孤舟破浪般橫掠而過，劍鋒在他腰間拖出一道血痕。",
+           "countered": "{actor}橫身一劍掠去，{target}腳下一旋便讓開劍鋒，順手一帶，反讓{actor}撞進了空門。",
+           "same": "{actor}橫劍搶攻，{target}亦以快打快，劍刃相擦火星四濺，兩人錯身而過，各自回身。"}},
+        {"id": "qianshan_muxue", "name": "千山暮雪", "slot": 3, "class": "gang", "power": 22, "cost": 10, "effect": {},
+         "text": {
+           "clear": "{actor}雙手握劍高舉過頂，劍身上似有霜氣凝結，顯是要以沉猛之勢當頭劈落。",
+           "vague": "{actor}舉劍過肩，緩緩吐了一口氣。",
+           "counter": "{actor}一劍劈落如千山覆雪，{target}那以柔化剛的手法再也卸不開，被壓得單膝跪地。",
+           "countered": "{actor}劍勢才起，{target}已欺近身前，一記快手點中他肋下，這一劍終究沒能劈下。",
+           "same": "{actor}一劍沉沉劈落，{target}也以硬碰硬，兵刃相交聲如裂帛，兩人都被震得虎口發麻。"}},
+        {"id": "yanhui_hanzhou", "name": "雁回寒舟", "slot": 4, "variant": true, "class": "kuai", "power": 24, "cost": 12, "effect": {},
+         "text": {
+           "clear": "{actor}忽地收劍回身，劍尖從背後倒轉而出，劍路如孤雁回翔，叫人看不清虛實。",
+           "vague": "{actor}身子一轉，劍光忽隱。",
+           "counter": "{actor}一劍回刺，正撞在{target}招式將發未發之際，劍尖點中肩井，{target}半邊身子一麻。",
+           "countered": "{actor}回身一劍刺來，{target}卻以柔勁輕輕一引，{actor}劍尖走空，連退兩步才穩住身形。",
+           "same": "{actor}劍路忽轉，{target}也跟著變招，兩人以快對快連換三式，各自都沒能刺中要害。"}}
+      ]
+    },
+    "bixie_needle": {
+      "name": "碧蠍針", "type": "move", "class": "kuai", "weapon": "hidden",
+      "source": "npc", "source_note": "白知秋情誼第 3 段", "evil": false,
+      "requirements": [{"key": "favor.bai_zhiqiu", "gte": 40}],
+      "requirements_note": "情誼第 3 段",
+      "special": {"poison": {"damage": 4, "turns": 3}}, "special_note": "附中毒，每回合持續扣血",
+      "moves": [
+        {"id": "xiewei_zhen", "name": "蠍尾針", "slot": 1, "class": "kuai", "power": 14, "cost": 5, "effect": {},
+         "text": {
+           "clear": "{actor}右手藏在袖中，手腕微翹，指縫間一點碧光閃了閃，像蠍子揚起了尾鉤。",
+           "vague": "{actor}右手往袖裡一縮。",
+           "counter": "{target}重手還在蓄勁，{actor}袖中碧光已到，一枚細針釘進他手背，那一擊頓時發不出來。",
+           "countered": "{actor}一針射出，{target}袖袍一捲便將細針裹住，反手一抖，碧針擦著{actor}耳邊飛過。",
+           "same": "{actor}一針疾射，{target}也搶快出手，針影與掌風一錯而過，兩人各自側身避開。"}},
+        {"id": "bilin_yu", "name": "碧磷雨", "slot": 2, "class": "kuai", "power": 16, "cost": 7, "effect": {},
+         "text": {
+           "clear": "{actor}雙手在腰間一拂，十指間碧光點點，看來要撒出一片針雨，封住對手的退路。",
+           "vague": "{actor}雙手在腰間一拂。",
+           "counter": "{target}正要硬闖，{actor}雙手一揚，碧磷似的細針漫天灑落，{target}半邊身子一陣刺麻。",
+           "countered": "{actor}針雨灑出，{target}卻展開衣袖迎風一兜，針雨盡數落入袖中，只聽叮叮輕響。",
+           "same": "{actor}針如細雨，{target}也以快打快，身影在針雨中穿梭，雙方都只擦破一點皮肉。"}},
+        {"id": "zhefu_huigou", "name": "蟄伏回鉤", "slot": 3, "class": "rou", "power": 15, "cost": 6, "effect": {},
+         "text": {
+           "clear": "{actor}身子微微佝僂，雙手交叉護在胸前，像一隻縮起來的蠍子，等著對手先動。",
+           "vague": "{actor}身子一縮，不知在等什麼。",
+           "counter": "{target}搶身攻到，{actor}順勢一縮一讓，回手一鉤，藏在指間的碧針已刺進他肘彎。",
+           "countered": "{actor}縮身蟄伏，{target}卻一記重手直砸而下，根本不給回鉤的餘地，{actor}被砸得滾倒在地。",
+           "same": "{actor}蟄伏不動，{target}也按兵不動，兩人僵持半晌，各自試探一招便又分開。"}},
+        {"id": "xiewang_huishou", "name": "蠍王回首", "slot": 4, "variant": true, "class": "kuai", "power": 20, "cost": 10, "effect": {},
+         "text": {
+           "clear": "{actor}轉身似要退走，背後卻有碧光一閃，分明藏著一記回身暗器，只等對手追來。",
+           "vague": "{actor}忽然轉身，似要退走。",
+           "counter": "{target}以為他要走，正蓄力追擊，{actor}回首一揚，三枚碧針已釘在{target}胸前。",
+           "countered": "{actor}回身一針，{target}卻早看穿這一手，袖袍一拂捲去碧針，反將{actor}逼得連退數步。",
+           "same": "{actor}回身疾射，{target}也搶先出手，兩人同時側身，碧針與掌風擦肩而過。"}}
+      ]
+    },
+    "xueying_blade": {
+      "name": "血影刀", "type": "move", "class": "kuai", "weapon": "blade",
+      "source": "evil_manual", "source_note": "赤崖谷或西涼城黑市", "evil": true,
+      "requirements": [{"key": "align.evil", "gte": 40}],
+      "requirements_note": "邪道值 40",
+      "special": {"lifesteal": 0.3}, "special_note": "吸取氣血；每次使用增加邪道值",
+      "moves": [
+        {"id": "move1", "name": "血影刀・第一式（待命名）", "slot": 1, "class": "kuai", "power": 20, "cost": 8, "effect": {}, "todo": true},
+        {"id": "move2", "name": "血影刀・第二式（待命名）", "slot": 2, "class": "kuai", "power": 22, "cost": 9, "effect": {}, "todo": true},
+        {"id": "move3", "name": "血影刀・第三式（待命名）", "slot": 3, "class": "gang", "power": 22, "cost": 9, "effect": {}, "todo": true},
+        {"id": "variant", "name": "血影刀・變招（待命名）", "slot": 4, "variant": true, "class": "kuai", "power": 26, "cost": 13, "effect": {}, "todo": true}
+      ]
+    },
+    "tianji_sword": {
+      "name": "天機劍譜", "type": "move", "class": "any", "weapon": "sword",
+      "source": "story", "source_note": "真結局前的關鍵事件（雙玉合璧）", "evil": false,
+      "requirements": [{"key": "flag.half_formula", "eq": true}],
+      "requirements_note": "多周目旗標「半部總訣」",
+      "special": {"choose_class": true}, "special_note": "每回合可自選類別",
+      "moves": [
+        {"id": "move1", "name": "天機劍・第一式（待命名）", "slot": 1, "class": "any", "power": 22, "cost": 8, "effect": {}, "todo": true},
+        {"id": "move2", "name": "天機劍・第二式（待命名）", "slot": 2, "class": "any", "power": 24, "cost": 9, "effect": {}, "todo": true},
+        {"id": "move3", "name": "天機劍・第三式（待命名）", "slot": 3, "class": "any", "power": 26, "cost": 10, "effect": {}, "todo": true},
+        {"id": "variant", "name": "天機劍・變招（待命名）", "slot": 4, "variant": true, "class": "any", "power": 30, "cost": 14, "effect": {}, "todo": true}
+      ]
+    },
+    "zhishui_heart": {
+      "name": "止水心經", "type": "inner", "class": "", "weapon": "",
+      "source": "master", "source_note": "師門（沈寒舟），師徒情誼「信任」", "evil": false,
+      "requirements": [{"key": "bond.master", "gte": 40}],
+      "requirements_note": "師徒情誼「信任」",
+      "special": {"max_inner": 15, "regen": 3, "guard_restore": 5, "deviation_mult": 0.5},
+      "special_note": "內力回復快、降低走火入魔機率",
+      "moves": []
+    },
+    "duangu_gong": {
+      "name": "鍛骨功", "type": "inner", "class": "", "weapon": "",
+      "source": "manual", "source_note": "禿鷲寨", "evil": false,
+      "requirements": [{"key": "attr.constitution", "gte": 30}],
+      "requirements_note": "根骨 30",
+      "special": {"max_inner": 5, "regen": 1, "growth_mult": {"attr.constitution": 1.5}},
+      "special_note": "練功時根骨成長加快（growth_mult 供養成模組讀取）",
+      "moves": []
+    },
+    "chiyan_step": {
+      "name": "赤焰步", "type": "light", "class": "", "weapon": "",
+      "source": "npc", "source_note": "夜曇情誼第 3 段", "evil": false,
+      "requirements": [{"key": "favor.ye_tan", "gte": 40}, {"key": "align.evil", "gte": 20}],
+      "requirements_note": "情誼第 3 段、邪道值 20",
+      "special": {"initiative": 40, "dodge": 0.05}, "special_note": "先手極高",
+      "moves": []
+    },
+    "tasha_xing": {
+      "name": "踏沙行", "type": "light", "class": "", "weapon": "",
+      "source": "encounter", "source_note": "奇遇：黃沙嶺沙暴夜（夏）", "evil": false,
+      "requirements": [{"key": "attr.agility", "gte": 50}],
+      "requirements_note": "身法 50",
+      "special": {"initiative": 15, "dodge": 0.15, "explore_bonus": 10}, "special_note": "閃避高，闖蕩探索加成",
+      "moves": []
+    },
+    "baicao_medicine": {
+      "name": "百草醫經", "type": "misc", "class": "", "weapon": "",
+      "source": "npc", "source_note": "白知秋情誼第 2 段", "evil": false,
+      "requirements": [{"key": "favor.bai_zhiqiu", "gte": 20}],
+      "requirements_note": "情誼第 2 段",
+      "special": {"heal": true, "cure_poison": true}, "special_note": "療傷、解毒，解鎖醫者類事件選項（不參與過招）",
+      "moves": []
+    },
+    "weapon_forging": {
+      "name": "兵器打造", "type": "misc", "class": "", "weapon": "",
+      "source": "npc", "source_note": "裴九娘情誼第 3 段", "evil": false,
+      "requirements": [{"key": "favor.pei_jiuniang", "gte": 40}],
+      "requirements_note": "情誼第 3 段",
+      "special": {"weapon_power_mult": 1.1}, "special_note": "提升兵器品質，讓同兵器招式威力增加（以 fighter.weapon_mult 傳入）",
+      "moves": []
+    },
+    "tianji_calc": {
+      "name": "天機算", "type": "misc", "class": "", "weapon": "",
+      "source": "npc", "source_note": "溫小樓情誼第 3 段", "evil": false,
+      "requirements": [{"key": "favor.wen_xiaolou", "gte": 40}, {"key": "attr.insight", "gte": 50}],
+      "requirements_note": "情誼第 3 段、悟性 50",
+      "special": {"always_clear": true}, "special_note": "讀招一律顯示清楚描寫",
+      "moves": []
+    }
+  }
+}

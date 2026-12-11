@@ -1,0 +1,377 @@
+{
+  "_doc": "江湖地圖與闖蕩（docs/design/06_江湖地圖.md）。unlock_any 為「任一組條件成立即開放」的條件組陣列，每組是契約格式的 AND 條件；章 = time.month。標 todo 的欄位內容待企劃補。數值說明見 docs/dev/story.md。",
+
+  "segments_per_run": 3,
+  "paths_per_segment": 2,
+  "risk_recommended_attr": [20, 30, 45, 55, 70],
+  "risk_min": 1,
+  "risk_max": 5,
+
+  "travel_cost": {"near": 0, "mid": 20, "far": 50},
+  "stable_discount": 0.5,
+  "stable_conditions": [{"key": "inn.facility.stable", "eq": true}],
+
+  "segment_types": {
+    "fight":   {"name": "過招", "hint": "刀劍"},
+    "event":   {"name": "事件", "hint": "人影"},
+    "explore": {"name": "探索", "hint": "足跡"},
+    "rest":    {"name": "休整", "hint": "炊煙"}
+  },
+  "default_segment_weights": {"fight": 3, "event": 3, "explore": 3, "rest": 1},
+
+  "rest_effects": [
+    {"op": "add", "key": "state.hp", "value": 20},
+    {"op": "add", "key": "state.mood", "value": 3}
+  ],
+
+  "explore_check": {
+    "attrs": ["attr.agility", "attr.insight"],
+    "lightness_bonus": [
+      {"conditions": [{"key": "flag.learned_tasha_xing", "eq": true}], "bonus": 10},
+      {"conditions": [{"key": "flag.learned_chiyan_step", "eq": true}], "bonus": 5}
+    ]
+  },
+
+  "reward_by_risk": [
+    {"fight_silver": [10, 25], "explore_silver": [5, 15]},
+    {"fight_silver": [20, 40], "explore_silver": [10, 25]},
+    {"fight_silver": [30, 60], "explore_silver": [15, 35]},
+    {"fight_silver": [40, 80], "explore_silver": [20, 50]},
+    {"fight_silver": [60, 120], "explore_silver": [30, 70]}
+  ],
+  "fight_win_effects": [{"op": "add", "key": "inn.fame", "value": 1}],
+
+  "encounter_rules": {
+    "base_chance": 0.03,
+    "segment_multiplier": {"explore": 2},
+    "allowed_segment_types": ["explore"]
+  },
+
+  "defeat": {
+    "silver_gain_multiplier": 0.5,
+    "injury_effects": [{"op": "set", "key": "flag.internal_injury_weeks", "value": 2}],
+    "injury_growth_multiplier": 0.5,
+    "kind_master_conditions": [{"key": "teach.policy", "eq": "kind"}],
+    "kind_master_effects": [{"op": "add", "key": "bond.master", "value": 2}]
+  },
+
+  "companion_rules": {
+    "min_favor": 40,
+    "after_run_effects_favor_add": 2,
+    "assist_per_run": 1
+  },
+
+  "seasons": ["winter", "spring", "summer", "autumn"],
+  "season_effects": {
+    "winter": {},
+    "spring": {},
+    "summer": {},
+    "autumn": {"rest_multiplier": 1.5, "note": "秋收借宿：休整收穫 +50%"}
+  },
+
+  "story_months": {
+    "9":  {"location": "liuquan_town", "ink_knot": "act1_ch09", "note": "隨白知秋到柳泉鎮送藥"},
+    "18": {"location": "yanmen_pass", "ink_knot": "act2_ch18", "note": "走鏢雁門"},
+    "19": {"location": "yanmen_pass", "ink_knot": "act2_ch19", "note": "雁門舊地"},
+    "31": {"location": "mingjian_terrace", "ink_knot": "act3_ch31", "note": "赴會"},
+    "32": {"location": "mingjian_terrace", "ink_knot": "act3_ch32", "note": "半途"},
+    "33": {"location": "mingjian_terrace", "ink_knot": "act3_ch33", "note": "鳴劍台下"},
+    "34": {"location": "mingjian_terrace", "ink_knot": "act3_ch34", "note": "大會前夜"},
+    "35": {"location": "mingjian_terrace", "ink_knot": "act3_ch35", "note": "武林大會"}
+  },
+
+  "locations": [
+    {
+      "id": "huangsha_ridge", "name": "黃沙嶺", "ring": 1, "tier": "near", "risk": 1, "terrain": "desert",
+      "description": "風沙渡西邊的沙丘，夏季常起沙暴",
+      "unlock_any": [[]],
+      "enemies": ["sand_wolf", "horse_bandit"],
+      "rewards": {"explore_items": [{"key": "flag.item_herb", "value": 1, "chance": 0.5, "herb": true}]},
+      "season_mods": {
+        "winter": {"risk_add": 1, "note": "風雪"},
+        "summer": {"note": "沙暴（沙暴夜奇遇的季節）"}
+      },
+      "finale": {"type": "boss", "enemy_id": "horse_bandit", "todo": "企劃未指定頭目，暫用常見對手"},
+      "event_slots": ["jh_huangsha_01", "jh_huangsha_02", "jh_huangsha_03", "jh_huangsha_04"],
+      "encounter": "sandstorm_night"
+    },
+    {
+      "id": "laohe_bend", "name": "老河灣", "ring": 1, "tier": "near", "risk": 1, "terrain": "river",
+      "description": "大河故道的渡口與漁村",
+      "unlock_any": [[]],
+      "enemies": ["water_bandit"],
+      "rewards": {"notes": "漁村委託、撈沉箱事件（江湖事件）"},
+      "season_mods": {
+        "winter": {"extra_paths": 1, "extra_path_label": "冰面", "note": "河面結冰，可走冰面多一條路"}
+      },
+      "finale": {"type": "boss", "enemy_id": "water_bandit", "todo": "企劃未指定頭目，暫用常見對手"},
+      "event_slots": ["jh_laohe_fishing_request", "jh_laohe_sunken_chest", "jh_laohe_03", "jh_laohe_04"],
+      "encounter": "laohe_bend_encounter"
+    },
+    {
+      "id": "liuquan_town", "name": "柳泉鎮", "ring": 1, "tier": "near", "risk": 1, "terrain": "town",
+      "description": "鄰鎮市集，有書肆、兵器鋪與武林盟分舵的告示牆",
+      "unlock_any": [[]],
+      "enemies": ["thug"],
+      "rewards": {},
+      "shop": {
+        "type": "bookshop", "rotation_by_season": true,
+        "manuals": ["liuyun_sword", "chunshui_palm", "duangu_gong"],
+        "price": [200, 400],
+        "note": "書肆每季輪流販售一本闖蕩秘笈（200–400 兩）"
+      },
+      "season_mods": {},
+      "finale": {"type": "boss", "enemy_id": "thug", "todo": "企劃未指定頭目，暫用常見對手"},
+      "event_slots": ["jh_liuquan_01", "jh_liuquan_02", "jh_liuquan_03", "jh_liuquan_04"],
+      "encounter": "liuquan_town_encounter"
+    },
+    {
+      "id": "tujiu_fort", "name": "禿鷲寨", "ring": 1, "tier": "near", "risk": 2, "terrain": "mountain_road",
+      "description": "北邊山口的馬賊寨，第 6 章劫鏢的馬賊就出自這裡",
+      "unlock_any": [[{"key": "time.month", "gte": 4}]],
+      "enemies": ["horse_bandit"],
+      "rewards": {},
+      "season_mods": {},
+      "finale": {
+        "type": "boss", "enemy_id": "bandit_chief",
+        "clear_effects": [
+          {"op": "set", "key": "flag.manual_duangu_gong", "value": true},
+          {"op": "add", "key": "inn.fame", "value": 5}
+        ],
+        "note": "寨主氣血過半後改出快招（過招模組處理）；剿平山寨後客棧名聲 +5"
+      },
+      "event_slots": ["jh_tujiu_01", "jh_tujiu_02", "jh_tujiu_03", "jh_tujiu_04"],
+      "encounter": "tujiu_fort_encounter"
+    },
+    {
+      "id": "qili_beacon", "name": "七里烽燧", "ring": 1, "tier": "near", "risk": 2, "terrain": "ruins",
+      "description": "廢棄的烽火台群，傳說夜裡有劍鳴",
+      "unlock_any": [[{"key": "time.month", "gte": 7}]],
+      "enemies": ["tomb_raider"],
+      "rewards": {},
+      "season_mods": {},
+      "finale": {
+        "type": "boss", "enemy_id": "mystery_swordsman",
+        "clear_effects": [{"op": "set", "key": "flag.manual_liuyun_sword", "value": true}]
+      },
+      "event_slots": ["jh_qili_01", "jh_qili_02", "jh_qili_03", "jh_qili_04"],
+      "encounter": "beacon_sword_hum"
+    },
+    {
+      "id": "yanmen_pass", "name": "雁門關", "ring": 2, "tier": "mid", "risk": 3, "terrain": "mountain_road",
+      "description": "關城、老驛站與關外古戰場，雁門之役的舊地",
+      "unlock_any": [[{"key": "time.month", "gte": 18}]],
+      "enemies": ["frontier_raider", "alliance_patrol"],
+      "rewards": {"notes": "寒鐵屬主線（第 18–19 章）；老驛卒的回憶"},
+      "season_mods": {"winter": {"risk_add": 1, "note": "風雪"}},
+      "finale": {"type": "main_event", "event_id": "jh_yanmen_main", "todo": "主事件內容待補（老驛卒的回憶）"},
+      "event_slots": ["jh_yanmen_01", "jh_yanmen_02", "jh_yanmen_03", "jh_yanmen_04"],
+      "encounter": "yanmen_stele"
+    },
+    {
+      "id": "xiliang_city", "name": "西涼城", "ring": 2, "tier": "mid", "risk": 2, "terrain": "town",
+      "description": "河西大城，有震遠鏢局總號、六扇門分衙與黑市",
+      "unlock_any": [
+        [{"key": "time.month", "gte": 13}],
+        [{"key": "time.month", "gte": 10}, {"key": "inn.facility.stable", "eq": true}]
+      ],
+      "enemies": ["black_market_thug"],
+      "rewards": {"notes": "走鏢委託（銀兩最多，江湖事件）"},
+      "shop": {
+        "type": "black_market",
+        "manuals": ["fenxin_palm", "xueying_blade"],
+        "conditions": [{"key": "align.evil", "gte": 20}],
+        "price": null,
+        "todo": "黑市價格企劃未定"
+      },
+      "season_mods": {},
+      "finale": {"type": "main_event", "event_id": "jh_xiliang_main", "todo": "主事件內容待補"},
+      "event_slots": ["jh_xiliang_escort", "jh_xiliang_02", "jh_xiliang_03", "jh_xiliang_04"],
+      "encounter": "xiliang_city_encounter"
+    },
+    {
+      "id": "nameless_temple", "name": "無名古剎", "ring": 2, "tier": "mid", "risk": 2, "terrain": "mountain_road",
+      "description": "東邊山中的破廟，一名老僧守著藏經閣",
+      "unlock_any": [[{"key": "time.month", "gte": 13}]],
+      "enemies": ["mountain_bandit"],
+      "segment_weights": {"fight": 1, "event": 3, "explore": 3, "rest": 2},
+      "rewards": {},
+      "season_mods": {},
+      "finale": {
+        "type": "main_event", "event_id": "jh_temple_three_questions",
+        "note": "《春水綿掌》秘笈：需內力 40 並答出老僧的三問（判定寫在 Ink）",
+        "todo": "主事件內容待補"
+      },
+      "event_slots": ["jh_temple_01", "jh_temple_02", "jh_temple_03", "jh_temple_04"],
+      "encounter": "temple_morning_bell"
+    },
+    {
+      "id": "chiya_valley", "name": "赤崖谷", "ring": 2, "tier": "mid", "risk": 4, "terrain": "canyon",
+      "description": "赤焰宮山門外的紅色峽谷",
+      "unlock_any": [
+        [{"key": "time.month", "gte": 17}],
+        [{"key": "align.evil", "gte": 20}]
+      ],
+      "enemies": ["chiyan_disciple"],
+      "extra_fight_conditions": [{"key": "align.chivalry", "gte": 40}],
+      "rewards": {
+        "manual_drops": [
+          {"art": "fenxin_palm", "chance": 0.1},
+          {"art": "xueying_blade", "chance": 0.1}
+        ],
+        "notes": "夜曇相關事件"
+      },
+      "season_mods": {"summer": {"hp_per_segment": -5, "note": "酷熱"}},
+      "finale": {"type": "main_event", "event_id": "jh_chiya_main", "todo": "主事件內容待補（夜曇相關）"},
+      "event_slots": ["jh_chiya_01", "jh_chiya_02", "jh_chiya_03", "jh_chiya_04"],
+      "encounter": "red_cliff_hot_spring"
+    },
+    {
+      "id": "baicao_valley", "name": "百草谷", "ring": 2, "tier": "mid", "risk": 3, "terrain": "ruins",
+      "description": "白知秋師門的廢墟，藥圃早已荒廢",
+      "unlock_any": [
+        [{"key": "time.month", "gte": 22}],
+        [{"key": "favor.bai_zhiqiu", "gte": 40}]
+      ],
+      "enemies": ["poison_bug", "alliance_disciple"],
+      "rewards": {
+        "explore_items": [{"key": "flag.item_rare_herb", "value": 1, "chance": 0.5, "herb": true}],
+        "notes": "白知秋情誼事件、仿製碧焰散的線索"
+      },
+      "season_mods": {},
+      "finale": {"type": "main_event", "event_id": "jh_baicao_main", "requires_companion": "bai_zhiqiu", "todo": "主事件內容待補"},
+      "event_slots": ["jh_baicao_01", "jh_baicao_02", "jh_baicao_03", "jh_baicao_04"],
+      "encounter": "baicao_valley_encounter"
+    },
+    {
+      "id": "zhongzhou_road", "name": "中州官道", "ring": 3, "tier": "far", "risk": 4, "terrain": "mountain_road",
+      "description": "通往中州的官道與驛站，武林盟的勢力範圍",
+      "unlock_any": [[{"key": "time.month", "gte": 25}]],
+      "enemies": ["alliance_disciple", "iron_guard"],
+      "rewards": {"notes": "入盟徒弟的盟中任務在此進行"},
+      "season_mods": {},
+      "finale": {"type": "boss", "enemy_id": "iron_guard", "todo": "企劃未指定頭目，暫用常見對手"},
+      "event_slots": ["jh_zhongzhou_01", "jh_zhongzhou_02", "jh_zhongzhou_03", "jh_zhongzhou_04"],
+      "encounter": "zhongzhou_road_encounter"
+    },
+    {
+      "id": "tianji_ruins", "name": "天機閣遺址", "ring": 3, "tier": "far", "risk": 5, "terrain": "ruins",
+      "description": "雲隱山中的機關樓閣廢墟，溫小樓的師門",
+      "unlock_any": [[{"key": "time.month", "gte": 28}]],
+      "enemies": ["mech_puppet", "treasure_hunter"],
+      "silver_multiplier": 1.5,
+      "rewards": {"notes": "全作最高的銀兩、溫小樓情誼事件"},
+      "season_mods": {},
+      "finale": {"type": "main_event", "event_id": "jh_tianji_main", "requires_companion": "wen_xiaolou", "todo": "主事件內容待補"},
+      "event_slots": ["jh_tianji_01", "jh_tianji_02", "jh_tianji_03", "jh_tianji_04"],
+      "encounter": "tianji_endgame"
+    },
+    {
+      "id": "mingjian_terrace", "name": "鳴劍台", "ring": 3, "tier": "far", "risk": 5, "terrain": "mountain_road",
+      "description": "中州武林盟總壇所在的山頂石台，武林大會會場；只在第 31–35 章主線造訪",
+      "story_only": true,
+      "unlock_any": [],
+      "enemies": ["iron_guard", "alliance_disciple"],
+      "rewards": {},
+      "season_mods": {},
+      "finale": {"type": "main_event", "event_id": "", "todo": "主線章節處理"},
+      "event_slots": [],
+      "encounter": ""
+    }
+  ],
+
+  "encounters": [
+    {
+      "id": "sandstorm_night", "name": "沙暴夜", "locations": ["huangsha_ridge"], "season": "summer",
+      "conditions": [{"key": "attr.agility", "gte": 50}],
+      "effects": [{"op": "set", "key": "flag.manual_tasha_xing", "value": true}],
+      "reward_text": "《踏沙行》"
+    },
+    {
+      "id": "beacon_sword_hum", "name": "烽燧劍鳴", "locations": ["qili_beacon"], "season": "autumn",
+      "conditions": [{"key": "attr.insight", "gte": 45}, {"key": "flag.learned_liuyun_sword", "eq": true}],
+      "effects": [{"op": "add", "key": "art.liuyun_sword.xp", "value": 60}],
+      "reward_text": "流雲劍熟練 +60"
+    },
+    {
+      "id": "temple_morning_bell", "name": "古剎晨鐘", "locations": ["nameless_temple"], "season": "winter",
+      "conditions": [{"key": "attr.inner_power", "gte": 40}, {"key": "state.mood", "gte": 70}],
+      "effects": [
+        {"op": "add", "key": "attr.inner_power", "value": 5},
+        {"op": "add", "key": "flag.qi_deviation_resist", "value": 1}
+      ],
+      "reward_text": "內力 +5，走火入魔機率永久降低"
+    },
+    {
+      "id": "yanmen_stele", "name": "雁門殘碑", "locations": ["yanmen_pass"], "season": "winter",
+      "conditions": [{"key": "attr.insight", "gte": 55}],
+      "effects": [
+        {"op": "add", "key": "art.hanzhou_sword.xp", "value": 40},
+        {"op": "set", "key": "flag.saw_yanmen_stele", "value": true}
+      ],
+      "reward_text": "碑上刻著七劍之名：寒舟劍法熟練 +40，第 25 章多一段台詞"
+    },
+    {
+      "id": "red_cliff_hot_spring", "name": "赤崖火泉", "locations": ["chiya_valley"], "season": "summer",
+      "conditions": [{"key": "attr.constitution", "gte": 55}],
+      "effects": [
+        {"op": "add", "key": "attr.constitution", "value": 3},
+        {"op": "add", "key": "align.evil", "value": 2}
+      ],
+      "reward_text": "根骨 +3、邪道值 +2"
+    },
+    {
+      "id": "tianji_endgame", "name": "天機殘局", "locations": ["tianji_ruins"], "season": "spring",
+      "conditions": [{"key": "attr.insight", "gte": 65}],
+      "requires_companion": "wen_xiaolou",
+      "effects": [
+        {"op": "add", "key": "attr.insight", "value": 3},
+        {"op": "add", "key": "res.silver", "value": 200}
+      ],
+      "reward_text": "悟性 +3、銀兩 +200"
+    },
+    {"id": "laohe_bend_encounter", "name": "", "locations": ["laohe_bend"], "season": "", "conditions": [], "effects": [], "todo": "老河灣奇遇待補"},
+    {"id": "liuquan_town_encounter", "name": "", "locations": ["liuquan_town"], "season": "", "conditions": [], "effects": [], "todo": "柳泉鎮奇遇待補"},
+    {"id": "tujiu_fort_encounter", "name": "", "locations": ["tujiu_fort"], "season": "", "conditions": [], "effects": [], "todo": "禿鷲寨奇遇待補"},
+    {"id": "xiliang_city_encounter", "name": "", "locations": ["xiliang_city"], "season": "", "conditions": [], "effects": [], "todo": "西涼城奇遇待補"},
+    {"id": "baicao_valley_encounter", "name": "", "locations": ["baicao_valley"], "season": "", "conditions": [], "effects": [], "todo": "百草谷奇遇待補"},
+    {"id": "zhongzhou_road_encounter", "name": "", "locations": ["zhongzhou_road"], "season": "", "conditions": [], "effects": [], "todo": "中州官道奇遇待補"},
+    {"id": "shared_encounter_1", "name": "", "locations": [], "season": "", "conditions": [], "effects": [], "todo": "可在多個地點發生的奇遇 1/3，地點與內容待補"},
+    {"id": "shared_encounter_2", "name": "", "locations": [], "season": "", "conditions": [], "effects": [], "todo": "可在多個地點發生的奇遇 2/3，地點與內容待補"},
+    {"id": "shared_encounter_3", "name": "", "locations": [], "season": "", "conditions": [], "effects": [], "todo": "可在多個地點發生的奇遇 3/3，地點與內容待補"}
+  ],
+
+  "companions": [
+    {
+      "id": "pei_jiuniang", "name": "裴九娘", "favor_key": "favor.pei_jiuniang",
+      "assist": {"style": "gang", "text": "剛招一擊"},
+      "specials": {"appraise": true}, "special_text": "可就地鑑定兵器與礦石"
+    },
+    {
+      "id": "bai_zhiqiu", "name": "白知秋", "favor_key": "favor.bai_zhiqiu",
+      "assist": {"style": "heal", "hp": 30, "text": "不出手，改為治療氣血 +30"},
+      "specials": {"herb_multiplier": 2}, "special_text": "探索中的藥材收穫加倍；百草谷的主事件需要他同行"
+    },
+    {
+      "id": "lei_zhenyue", "name": "雷震岳", "favor_key": "favor.lei_zhenyue",
+      "assist": {"style": "gang", "text": "剛招一擊"},
+      "specials": {"escort_reward_multiplier": 1.5}, "special_text": "走鏢委託報酬 +50%"
+    },
+    {
+      "id": "ye_tan", "name": "夜曇", "favor_key": "favor.ye_tan",
+      "assist": {"style": "kuai", "text": "快招一擊"},
+      "specials": {"skip_fights": {"chiya_valley": 1}}, "special_text": "赤崖谷少一場過招",
+      "conflict_locations": ["zhongzhou_road"]
+    },
+    {
+      "id": "lu_qingshan", "name": "陸青衫", "favor_key": "favor.lu_qingshan",
+      "assist": {"style": "rou", "subdue": true, "text": "柔招一擊，可直接制住對手"},
+      "specials": {"no_official_inspection": true, "bounty_multiplier": 2}, "special_text": "官差不盤查；通緝犯懸賞加倍"
+    },
+    {
+      "id": "wen_xiaolou", "name": "溫小樓", "favor_key": "favor.wen_xiaolou",
+      "assist": {"style": "none", "text": "不出手"},
+      "specials": {"explore_bonus": 10}, "special_text": "探索判定 +10；天機閣遺址的主事件需要他同行"
+    }
+  ]
+}

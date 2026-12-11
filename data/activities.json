@@ -1,0 +1,72 @@
+{
+  "_doc": "功課數值。前 8 項見 04_養成系統「功課與成長規則」，掌勺／對練／抓藥見 05_客棧經營「設施解鎖的新功課」。growth 為基礎值，實際成長再乘以 growth.json 的各係數。",
+  "order": ["train_attr", "train_art", "master_guidance", "study", "meditate", "chores", "socialize", "rest", "cook", "spar", "herbalism"],
+  "activities": {
+    "train_attr": {
+      "name": "練功（資質）",
+      "choice": {"amount": 1, "attrs": ["constitution", "agility", "inner_power"]},
+      "fatigue": 12, "mood": -2
+    },
+    "train_art": {
+      "name": "練功（武學）",
+      "art_xp": 10,
+      "fatigue": 12, "mood": -2
+    },
+    "master_guidance": {
+      "name": "師父指點",
+      "choice": {"amount": 2, "attrs_by_bond": [
+        {"min_bond": 0, "attrs": ["constitution", "agility"]},
+        {"min_bond": 20, "attrs": ["constitution", "inner_power", "agility", "insight", "courage", "charm"]}
+      ]},
+      "fatigue": 10, "mood": 2, "bond": 2, "max_per_week": 1
+    },
+    "study": {
+      "name": "讀書",
+      "growth": {"insight": 1},
+      "fatigue": 6, "mood": -1,
+      "facility_mods": {"study_room": {"growth_mult": 1.5, "mood": 0}}
+    },
+    "meditate": {
+      "name": "靜坐",
+      "growth": {"inner_power": 1},
+      "fatigue": -15, "mood": 3
+    },
+    "chores": {
+      "name": "打雜",
+      "growth": {"charm": 0.5},
+      "fatigue": 8, "mood": -1,
+      "silver_from_inn_chores": true
+    },
+    "socialize": {
+      "name": "外出結交",
+      "growth": {"charm": 1, "courage": 0.5},
+      "fatigue": 5, "mood": 5, "silver": -10, "requires_silver": 10
+    },
+    "rest": {
+      "name": "休息",
+      "fatigue": -25, "mood": 5
+    },
+    "cook": {
+      "name": "掌勺",
+      "requires_facility": "kitchen",
+      "growth": {"charm": 0.5, "insight": 0.5},
+      "fatigue": 6, "mood": 2,
+      "fame": 1, "fame_limit_per_month": 1
+    },
+    "spar": {
+      "name": "對練",
+      "requires_facility": "training_ground",
+      "requires_guest_any": ["escort", "wanderer"],
+      "growth": {"courage": 1},
+      "art_xp": 6,
+      "fatigue": 10, "mood": 0
+    },
+    "herbalism": {
+      "name": "抓藥",
+      "requires_facility": "pharmacy",
+      "growth": {"insight": 0.5},
+      "fatigue": 5, "mood": 0, "silver": 15,
+      "favor": {"bai_zhiqiu": 1}
+    }
+  }
+}

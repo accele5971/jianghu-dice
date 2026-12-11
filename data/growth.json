@@ -1,0 +1,125 @@
+{
+  "_doc": "養成核心數值（docs/design/04_養成系統.md）。鍵名見 docs/ARCHITECTURE.md；本檔未列的推論見 docs/dev/core.md「假設」。",
+  "attrs": ["constitution", "inner_power", "agility", "insight", "courage", "charm"],
+  "traits": ["steadfast", "carefree", "calm", "cunning"],
+  "favor_ids": ["pei_jiuniang", "bai_zhiqiu", "lei_zhenyue", "ye_tan", "lu_qingshan", "wen_xiaolou"],
+
+  "calendar": {"months": 36, "weeks_per_month": 4, "months_per_quarter": 3, "months_per_year": 12, "slots_per_week": 4},
+
+  "state_keys": {
+    "attr.constitution": {"type": "float", "min": 0, "max": 100, "default": 0},
+    "attr.inner_power": {"type": "float", "min": 0, "max": 100, "default": 0},
+    "attr.agility": {"type": "float", "min": 0, "max": 100, "default": 0},
+    "attr.insight": {"type": "float", "min": 0, "max": 100, "default": 0},
+    "attr.courage": {"type": "float", "min": 0, "max": 100, "default": 0},
+    "attr.charm": {"type": "float", "min": 0, "max": 100, "default": 0},
+    "state.fatigue": {"type": "int", "min": 0, "max": 100, "default": 0},
+    "state.mood": {"type": "int", "min": 0, "max": 100, "default": 50},
+    "state.hp": {"type": "int", "min": 0, "max": 100, "default": 100},
+    "state.low_mood_weeks": {"type": "int", "min": 0, "max": null, "default": 0},
+    "state.ill": {"type": "bool", "default": false},
+    "res.silver": {"type": "int", "min": 0, "max": null, "default": 100},
+    "bond.master": {"type": "int", "min": 0, "max": 100, "default": 10},
+    "favor.pei_jiuniang": {"type": "int", "min": 0, "max": 100, "default": 0},
+    "favor.bai_zhiqiu": {"type": "int", "min": 0, "max": 100, "default": 0},
+    "favor.lei_zhenyue": {"type": "int", "min": 0, "max": 100, "default": 0},
+    "favor.ye_tan": {"type": "int", "min": 0, "max": 100, "default": 0},
+    "favor.lu_qingshan": {"type": "int", "min": 0, "max": 100, "default": 0},
+    "favor.wen_xiaolou": {"type": "int", "min": 0, "max": 100, "default": 0},
+    "align.chivalry": {"type": "int", "min": 0, "max": 100, "default": 0},
+    "align.evil": {"type": "int", "min": 0, "max": 100, "default": 0},
+    "trait.steadfast": {"type": "int", "min": 0, "max": null, "default": 0},
+    "trait.carefree": {"type": "int", "min": 0, "max": null, "default": 0},
+    "trait.calm": {"type": "int", "min": 0, "max": null, "default": 0},
+    "trait.cunning": {"type": "int", "min": 0, "max": null, "default": 0},
+    "inn.level": {"type": "int", "min": 1, "max": 5, "default": 1},
+    "inn.fame": {"type": "int", "min": 0, "max": 100, "default": 5},
+    "inn.damage": {"type": "int", "min": 0, "max": 3, "default": 0},
+    "inn.debt": {"type": "int", "min": 0, "max": null, "default": 0},
+    "time.month": {"type": "int", "min": 1, "max": 36, "default": 1},
+    "time.week": {"type": "int", "min": 1, "max": 4, "default": 1}
+  },
+  "dynamic_keys": {
+    "flag.*": {"type": "any", "default": false},
+    "art.*.xp": {"type": "float", "min": 0, "max": null, "default": 0}
+  },
+
+  "default_profile": "default",
+  "opening_profiles": {
+    "default": {"name": "預設（根骨偏低、悟性偏高）", "attrs": {"constitution": 10, "inner_power": 15, "agility": 18, "insight": 25, "courage": 12, "charm": 15}, "talent_high": ["insight"], "talent_low": ["constitution"]},
+    "nimble": {"name": "愛爬屋頂", "attrs": {"constitution": 10, "inner_power": 15, "agility": 25, "insight": 20, "courage": 15, "charm": 12}, "talent_high": ["agility"], "talent_low": ["constitution"]},
+    "warm": {"name": "愛幫忙招呼客人", "attrs": {"constitution": 10, "inner_power": 15, "agility": 15, "insight": 20, "courage": 12, "charm": 25}, "talent_high": ["charm"], "talent_low": ["constitution"]},
+    "bold": {"name": "不怕生", "attrs": {"constitution": 12, "inner_power": 15, "agility": 15, "insight": 20, "courage": 25, "charm": 12}, "talent_high": ["courage"], "talent_low": ["constitution"]}
+  },
+  "talent_coef": {"high": 1.2, "low": 0.8, "normal": 1.0},
+
+  "fatigue_bands": [
+    {"below": 40, "name": "精神飽滿", "coef": 1.0, "illness_chance": 0.0},
+    {"below": 70, "name": "疲倦", "coef": 0.8, "illness_chance": 0.0},
+    {"below": 90, "name": "精疲力竭", "coef": 0.5, "illness_chance": 0.1},
+    {"below": null, "name": "倒下", "coef": 0.0, "illness_chance": 0.0, "collapse": true}
+  ],
+  "mood_bands": [
+    {"below": 30, "name": "低落", "coef": 0.7},
+    {"below": 70, "name": "平穩", "coef": 1.0},
+    {"below": null, "name": "愉悅", "coef": 1.2}
+  ],
+  "diminishing_bands": [
+    {"below": 40, "coef": 1.0},
+    {"below": 70, "coef": 0.6},
+    {"below": null, "coef": 0.3}
+  ],
+  "growth_period": [
+    {"year": 1, "attrs": ["constitution", "agility"], "coef": 1.2},
+    {"year": 3, "attrs": ["insight"], "coef": 1.2}
+  ],
+
+  "weekly_fatigue_recovery": 10,
+  "collapse_forced_rest_slots": 4,
+  "illness_replacement_activity": "rest",
+  "forced_rest_activity": "rest",
+  "low_mood_threshold": 30,
+
+  "art_xp": {"insight_bonus_per_point": 0.01, "apply_fatigue_mood": true},
+  "internal_injury": {"flag": "flag.internal_injury_weeks", "coef": 0.5, "activities": ["train_attr", "train_art"]},
+
+  "bond": {
+    "stages": [
+      {"min": 0, "id": "stranger", "name": "陌生"},
+      {"min": 20, "id": "close", "name": "親近"},
+      {"min": 40, "id": "trust", "name": "信任"},
+      {"min": 60, "id": "entrust", "name": "託付"},
+      {"min": 80, "id": "kin", "name": "如親"}
+    ],
+    "no_guidance_decay_from_week": 4,
+    "no_guidance_decay": -3,
+    "policy_consistent_bonus": 3
+  },
+
+  "personality": {
+    "default_policy": "kind",
+    "policies": {
+      "strict": {"name": "嚴師", "traits": {"steadfast": 6}},
+      "kind": {"name": "慈師", "traits": {"calm": 6}},
+      "lenient": {"name": "放任", "traits": {"carefree": 3, "cunning": 3}}
+    },
+    "activity_share": [
+      {"activities": ["study", "meditate"], "min_share": 0.5, "trait": "calm", "points": 2},
+      {"activities": ["socialize"], "min_share": 0.5, "trait": "carefree", "points": 2}
+    ],
+    "both_margin": 3,
+    "lock_after_month": 30
+  },
+
+  "events": {
+    "slot_order": ["main", "crisis", "bond", "daily"],
+    "tier_chance": {"main": 1.0, "crisis": 1.0, "bond": 1.0, "daily": 0.05},
+    "extra_pool_by_activity": {"daily": {"socialize": ["jianghu"]}},
+    "bond_max_per_week": 1,
+    "cooldown_weeks": 2,
+    "cooldown_weight_mult": 0.5,
+    "cooldown_affects_chance": true,
+    "once_default": {"main": true, "festival": true, "crisis": true, "bond": true, "daily": true, "jianghu": true, "encounter": true, "exam": false},
+    "dated_categories": ["festival", "exam"]
+  }
+}

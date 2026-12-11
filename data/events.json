@@ -1,0 +1,53 @@
+{
+  "_doc": "事件紀錄（docs/ARCHITECTURE.md「事件紀錄格式」）。選項、文字與效果寫在 ink/，此處只放觸發資料。非契約明列的鍵（inn.policy、inn.guest.*、state.low_mood_weeks 等為核心模組的衍生鍵）見 docs/dev/story.md。",
+  "events": [
+    {
+      "id": "act1_ch06",
+      "category": "main",
+      "name": "第 6 章　鏢隊過境",
+      "conditions": [{"key": "time.month", "eq": 6}, {"key": "time.week", "eq": 1}],
+      "once": true,
+      "weight": 1.0,
+      "ink_knot": "act1_ch06"
+    },
+    {
+      "id": "daily_drunkard",
+      "category": "daily",
+      "name": "醉漢鬧事",
+      "activity": "chores",
+      "conditions": [],
+      "once": true,
+      "weight": 1.0,
+      "ink_knot": "daily_drunkard"
+    },
+    {
+      "id": "bond_ye_tan_1",
+      "category": "bond",
+      "name": "夜曇第 1 段　屋頂上的人",
+      "activity": "socialize",
+      "conditions": [{"key": "time.month", "lte": 3}, {"key": "attr.agility", "gte": 25}],
+      "once": true,
+      "weight": 1.0,
+      "ink_knot": "bond_ye_tan_1"
+    },
+    {
+      "id": "crisis_runaway",
+      "category": "crisis",
+      "name": "離家出走",
+      "conditions": [{"key": "state.low_mood_weeks", "gte": 2}],
+      "once": true,
+      "weight": 1.0,
+      "ink_knot": "crisis_runaway"
+    },
+    {
+      "id": "daily_officer_inspection",
+      "category": "daily",
+      "name": "官差盤查",
+      "activity": "chores",
+      "conditions": [{"key": "inn.policy", "eq": "jianghu_rules"}, {"key": "inn.guest.evil_guest", "eq": true}],
+      "once": true,
+      "weight": 1.0,
+      "ink_knot": "daily_officer_inspection"
+    }
+  ]
+}
