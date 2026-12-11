@@ -73,6 +73,27 @@
 - 條件比較子：`gte`、`lte`、`eq`、`neq`；多個條件為 AND。
 - `GameState` 公開：`get_value(key)`、`apply_effects(effects: Array)`、`check_conditions(conditions: Array) -> bool`、`to_dict()` / `from_dict()`（存檔）。
 
+## 事件紀錄格式（`data/events.json`，劇情模組撰寫、核心模組讀取）
+
+```json
+{"id": "daily_drunkard", "category": "daily", "activity": "chores",
+ "conditions": [{"key": "time.month", "gte": 2}], "once": true, "weight": 1.0,
+ "ink_knot": "daily_drunkard"}
+```
+
+- `category`：`main`、`festival`、`crisis`、`bond`、`daily`、`jianghu`、`encounter`、`exam`。
+- `activity`（可省略）：限定在哪種功課時段結束時觸發，值為 `data/activities.json` 的功課 id。
+- 時段結束時的檢查順序：主線（固定週次）→ 危機 → 人物情誼（每週最多 1 則）→ 日常（機率見養成系統）。節慶與考校依日期必定觸發。
+- 事件的選項、文字與效果寫在 Ink；Ink 以標籤 `# fx:add attr.charm 1`、`# fx:set flag.xxx true` 宣告效果，由 `ink_bridge.gd` 轉成上面的效果格式交給 `GameState`。Ink 中的門檻判斷讀取同名的 Ink 變數（鍵名中的 `.` 換成 `__`，例如 `attr__agility`），由 `ink_bridge.gd` 在執行前同步。
+
+## 功課 id（`data/activities.json`，核心模組撰寫）
+
+`train_attr` 練功（資質）、`train_art` 練功（武學）、`master_guidance` 師父指點、`study` 讀書、`meditate` 靜坐、`chores` 打雜、`socialize` 外出結交、`rest` 休息、`cook` 掌勺、`spar` 對練、`herbalism` 抓藥。
+
+## 對手 id（`data/enemies.json`，武學模組撰寫；地圖與劇情引用）
+
+`sand_wolf` 沙狼、`horse_bandit` 馬賊、`bandit_chief` 禿鷲寨寨主、`water_bandit` 水賊、`thug` 地痞、`tomb_raider` 盜墓賊、`mystery_swordsman` 七里烽燧神秘劍客、`frontier_raider` 關外流寇、`alliance_patrol` 武林盟巡哨、`black_market_thug` 黑市打手、`mountain_bandit` 山賊、`chiyan_disciple` 赤焰宮弟子、`poison_bug` 毒蟲、`alliance_disciple` 武林盟弟子、`iron_guard` 鐵衣衛、`mech_puppet` 機關傀儡、`treasure_hunter` 尋寶江湖人、`masked_man` 第 8 章蒙面人、`drunkard` 醉漢。
+
 ## 模組負責人
 
 同時有多個開發者在同一目錄工作；只改自己負責的檔案，需要別人的介面時依本文件的約定實作或先寫替身，並在筆記中說明。
