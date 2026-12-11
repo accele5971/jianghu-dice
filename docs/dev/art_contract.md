@@ -41,3 +41,11 @@ RPG 像素小人採常見尺寸：**標準 32×32**，小型生物 16×16。地�
 - 腳底對齊每格底邊往上 1 px；角色頭身比約 1:2（Q 版），32×32 內人形高約 28–30 px。
 - 過招畫面以左右兩向的攻擊／受擊列演出，玩家面右、敵人面左。
 - 每張 sheet 的 `manifest.json` 條目：`cell`（32 或 16）、`rows`（上表名稱）、`fps`（行走 6、攻擊 10）、`anchor`（腳底點）。
+
+## 招式 Cut-in（企劃見 03_武學系統「招式 Cut-in 演出」）
+| 素材 | 路徑 | 尺寸 | 負責 |
+|---|---|---|---|
+| 角色特寫（眼神＋兵器，面向右；對手版由介面水平翻轉） | `assets/cutin/<id>.png`，id 同 sprite（disciple_m / disciple_f / shen_hanzhou / bandit_chief…） | 120×48 | 角色 |
+| 水墨帶（刷入 4 格） | `assets/ui/cutin_band_<n>.png` | 180×56 | 介面 |
+| 速度線、墨點飛濺 | `assets/ui/cutin_speed_<n>.png`、`cutin_ink_<n>.png` | 180×56 | 介面 |
+| 剛／柔／快、剋、圓滿 朱印 | `assets/ui/seal_<gang\|rou\|kuai\|ke\|yuanman>.png` | 16×16 | 介面 |
