@@ -1,0 +1,52 @@
+GIMP Palette
+Name: jianghu-main48
+Columns: 8
+#
+ 14  13  18	ink_0
+ 28  27  34	ink_1
+ 44  42  51	ink_2
+ 63  60  69	ink_3
+ 90  86  96	ink_4
+122 118 128	ink_5
+161 156 163	ink_6
+200 194 196	ink_7
+138 112  88	paper_0
+179 154 124	paper_1
+212 192 158	paper_2
+233 220 191	paper_3
+246 239 220	paper_4
+ 61  16  20	vermilion_0
+110  26  28	vermilion_1
+162  41  31	vermilion_2
+207  74  42	vermilion_3
+235 122  74	vermilion_4
+ 15  30  46	azurite_0
+ 27  52  72	azurite_1
+ 39  80 106	azurite_2
+ 58 117 144	azurite_3
+ 94 156 176	azurite_4
+156 200 207	azurite_5
+ 90  58  16	gamboge_0
+142  95  22	gamboge_1
+196 142  34	gamboge_2
+230 188  69	gamboge_3
+247 224 138	gamboge_4
+ 36  21  15	wood_0
+ 61  36  24	wood_1
+ 92  55  32	wood_2
+128  79  44	wood_3
+168 112  62	wood_4
+201 154  98	wood_5
+ 22  38  28	bamboo_0
+ 38  64  48	bamboo_1
+ 60  94  62	bamboo_2
+ 94 133  80	bamboo_3
+147 176 112	bamboo_4
+107  63  46	skin_0
+154  98  72	skin_1
+196 140 104	skin_2
+227 180 142	skin_3
+245 214 184	skin_4
+ 42  31  61	dusk_0
+ 74  52  96	dusk_1
+122  90 138	dusk_2
